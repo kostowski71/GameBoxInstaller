@@ -29,6 +29,10 @@ class DeploymentTests(unittest.TestCase):
     def assert_games(self):self.assertEqual((self.prefix/'system.reg').read_text(),'keep')
     def test_install_update_default_uninstall(self):
         self.seed(self.appdata);self.deploy('install');self.assertTrue((self.target/'main.py').is_file());self.assertEqual(self.launcher.resolve(),self.target/'launch.sh');self.assertIn('Icon='+str(self.png_icon)+'\n',self.desktop.read_text());self.assertEqual(self.png_icon.read_bytes(),(self.target/'resources/gamebox-installer.png').read_bytes());self.assertIn('%%',self.desktop.read_text());self.assertFalse(self.old_launcher.exists());self.assertTrue(self.icon.exists());(self.target/'old-file').touch();self.deploy('install');self.assertFalse((self.target/'old-file').exists());self.deploy('uninstall',source=self.target);self.assertFalse(self.target.exists());self.assertFalse(self.desktop.exists());self.assertFalse(self.icon.exists());self.assertFalse(self.png_icon.exists());self.assertTrue((self.appdata/'settings.json').exists());self.assert_games()
+    def test_license_and_notices_installed(self):
+        self.deploy('install')
+        for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'DEVELOPMENT.md'):
+            self.assertEqual((self.target/name).read_bytes(), (SOURCE/name).read_bytes())
     def test_remove_settings_keep_shortcut(self):
         self.seed(self.appdata);self.deploy('install');self.qt.write_text('qt');self.deploy('uninstall','--remove-settings','--keep-shortcut',source=self.target);self.assertFalse(self.target.exists());self.assertTrue(self.desktop.exists());self.assertTrue(self.icon.exists());self.assertTrue(self.png_icon.exists());self.assertFalse(self.launcher.exists());self.assertFalse((self.appdata/'settings.json').exists());self.assertFalse((self.appdata/'libraries.json').exists());self.assertFalse(self.qt.exists());self.assertEqual((self.appdata/'backups/manifest.json').read_text(),'keep');self.assert_games();self.deploy('install');self.assertTrue(self.launcher.exists())
     def test_remove_settings_and_shortcut(self):

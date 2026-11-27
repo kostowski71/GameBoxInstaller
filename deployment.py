@@ -18,7 +18,8 @@ SIGNATURE = b'GameBox Installer managed installation\n'
 LEGACY_SIGNATURE = b'Lutris Game Installer managed installation\n'
 SOURCE = Path(__file__).resolve().parent
 FILES = ('main.py', 'gamebox_installer.py', 'launch.sh', 'install.sh',
-         'uninstall.sh', 'deployment.py', 'README.md', 'README.en.md', 'requirements.txt')
+         'uninstall.sh', 'deployment.py', 'README.md', 'README.en.md', 'requirements.txt',
+         'LICENSE', 'THIRD_PARTY_NOTICES.md', 'DEVELOPMENT.md')
 DIRS = ('core', 'ui', 'translations', 'resources')
 
 

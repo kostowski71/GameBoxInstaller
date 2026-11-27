@@ -1,51 +1,81 @@
-# GameBox Installer
+<div align="center">
+  <img src="resources/gamebox-installer.png" alt="GameBox Installer" width="112">
+  <h1>GameBox Installer</h1>
+  <p>Install and manage Windows games on Linux — including classic boxed CD and DVD releases.</p>
+  <p><a href="README.md">Polski</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Releases</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Report an issue</a></p>
+</div>
 
-Development release **v0.8.4.1** · [Polski](README.md)
+> **Development version 0.8.4.1.** Independent of the Lutris project. Primarily tested on Nobara Linux with KDE; other distributions need further testing. The repository and releases may not yet be publicly available.
 
-An independent Linux desktop helper for native Lutris. Not affiliated with the Lutris project.
+## What is GameBox?
+
+GameBox Installer is a desktop helper for installing local Windows games and adding them to native Lutris. Built with classic PC games and physical media in mind, it also supports modern installers and runners. It complements rather than replaces Lutris, Wine or Proton.
 
 ## Features
 
-- Import existing Windows games or install from EXE/MSI, CD/DVD/BD and ISO.
-- Install add-ons and patches into existing Wine environments, create separate launch entries.
-- Manage game libraries, Wine prefixes, backups and game file moves.
-- Download and remove supported Wine/Proton runners; configure compatibility and Winetricks.
-- Polish and English UI, collapsible navigation, per-user installation.
+| Installation | Management |
+| --- | --- |
+| Import existing games | Game libraries on multiple drives |
+| EXE and MSI installers | Move game files and Wine prefixes |
+| CD, DVD, Blu-ray and ISO images | Back up Wine environments |
+| Multi-disc installation | Remove entries and old copies |
+| Mods, expansions and patches | Separate launch entries sharing a prefix |
 
-## Installation
+**Wine and Proton:** download and remove runners, compatibility profiles, DXVK, VKD3D, ESYNC/FSYNC, environment variables, Winetricks and Wine tools.
 
-Once the repository is public, install with one command (Git required):
+**Interface:** Polish and English, collapsible sidebar, default installation preferences and an operation log.
+
+## Install
+
+Requirements: Linux, Git (for cloning), Python 3.10+, PySide6, PyYAML and **native Lutris** accessible from the system Python. A Flatpak-only Lutris installation is not supported.
+
+Once the repository is public, install with one command:
 
 ```bash
 git clone https://github.com/kostowski71/GameBoxInstaller.git && cd GameBoxInstaller && bash install.sh
 ```
 
-Alternatively extract the release ZIP, open a terminal in its directory and run:
+Alternatively, extract the ZIP from [Releases](https://github.com/kostowski71/GameBoxInstaller/releases) and run `bash install.sh` in its directory.
+
+The installer checks dependencies and offers to install missing packages. **Do not run the entire script with sudo.** Recognized package-manager families: Fedora/Nobara (`dnf`), Debian/Ubuntu/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`) and openSUSE (`zypper`). Package availability and GUI compatibility depend on the distribution version. Avoid partial upgrades on Arch. Wine, UMU, Winetricks and media utilities may be needed for specific features; missing optional tools are reported.
+
+Launch from the desktop menu or run:
 
 ```bash
-bash install.sh
+~/.local/bin/gamebox-installer
 ```
 
-Do not run the installer as root. It checks required packages and asks before invoking the system package manager. Fedora/Nobara, Debian/Ubuntu/Mint, Arch/CachyOS/Manjaro and openSUSE families are recognized; package availability and actual GUI compatibility depend on the distribution release. Requires Python 3.10+, PySide6, PyYAML and native Lutris accessible from the system Python. Flatpak-only Lutris is not supported. Optional tools include Wine, UMU, Winetricks, UDisks and eject. The installer reports missing optional tools.
+If `~/.local/bin` is on PATH, simply run `gamebox-installer`.
 
-Launch via the desktop menu or `~/.local/bin/gamebox-installer`. For a source checkout use `python3 main.py`. The application is installed in `~/.local/opt/gamebox-installer` and application data lives in `$XDG_DATA_HOME/gamebox-installer` (default `~/.local/share/gamebox-installer`). Existing game and Wine prefix locations remain unchanged.
+## Getting started
 
-## Updates
+1. Open **Add game** and choose an installation or import method.
+2. Select the EXE, MSI, disc or game folder, then choose a runner and destination library.
+3. Confirm the installation result and select the game's executable.
+4. Launch the game from Lutris; manage files, add-ons and Winetricks components in GameBox.
 
-Settings → Check for updates… uses the official repository [kostowski71/GameBoxInstaller](https://github.com/kostowski71/GameBoxInstaller). Private repositories cannot be accessed by the unauthenticated updater. The checker uses published non-prerelease releases, numeric version comparison, and ZIP assets named `gamebox_installer_v0_8_4_1.zip` (matching the release version). Downloads require a SHA-256 digest from GitHub and verify the digest and size before publishing the ZIP. This is an integrity check, not independent author authentication. No downloaded code is executed. Close the program, extract the verified ZIP into a fresh directory and run `bash install.sh` to install it. Automated installation is not yet implemented.
+Add more storage locations with **Game libraries…**. Game files can reside on NTFS, but managed Wine prefixes require an appropriate Linux filesystem such as Btrfs or ext4. Test the game and saves before removing old copies.
 
-## Uninstall
+## Updates and uninstall
 
-Use Settings → Uninstall GameBox Installer… or:
+Use **Settings → Check for updates** to check published releases and download ZIP assets with SHA-256 verification when GitHub provides the digest. Update installation is currently manual: close the app, extract the ZIP into a fresh directory and run `bash install.sh`. The updater does not authenticate to private repositories, install updates automatically or check in the background.
+
+Uninstall via Settings or:
 
 ```bash
 bash ~/.local/opt/gamebox-installer/uninstall.sh
 ```
 
-Games, prefixes, runners and backups are retained. Settings and library lists are retained by default; `--remove-settings` removes preferences and the library list, `--keep-shortcut` retains the shortcut and icon.
+Games, prefixes, runners and backups remain on disk. Settings and library lists are retained by default. You can choose whether to remove them and the desktop shortcut and icon.
 
-## Development
+## Contributing
 
-`core/` contains non-Qt logic, `ui/` contains Qt widgets and dialogs, `translations/` contains English translations, and `resources/` contains the app icon. Use `python3 tests/updates_test.py`, `python3 tests/i18n_test.py`, `python3 tests/smoke_test.py`, `python3 tests/sidebar_test.py` and `python3 tests/deployment_test.py` (unprivileged user). Mock tests do not replace actual Lutris and desktop testing.
+Report bugs in [Issues](https://github.com/kostowski71/GameBoxInstaller/issues) or submit a pull request. Include your GameBox version, distribution, Lutris version and reproduction steps. Remove personal data from logs and screenshots before sharing.
 
-A license has not yet been selected; do not interpret this draft as an open-source license grant.
+For source execution, tests, migration and update details, see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## License and credits
+
+GameBox Installer is distributed under the **GNU General Public License, version 3 (GPL-3.0-only)**. See [LICENSE](LICENSE). The program is provided without warranty as described in the license.
+
+Thanks to the developers of Lutris, Wine, Proton, GE-Proton, Wine-GE, Kron4ek Wine-Builds, UMU, Winetricks, Qt for Python and PyYAML. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and separate licensing information. GameBox is neither an official Lutris product nor a Lutris fork. It does not provide games or game licenses.

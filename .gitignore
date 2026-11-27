@@ -12,3 +12,5 @@ libraries.json
 backups/
 .idea/
 .vscode/
+
+dist/

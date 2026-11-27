@@ -1,6 +1,6 @@
 # GameBox Installer — dokumentacja techniczna / developer notes
 
-Wersja rozwojowa v0.8.7. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
+Wersja rozwojowa v0.8.8. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
 
 GameBox Installer ułatwia instalowanie gier Windows z EXE/MSI i nośników CD/DVD/BD/ISO, import istniejących gier, zarządzanie bibliotekami i prefiksami Wine, runnerami oraz Winetricks.
 
@@ -18,7 +18,7 @@ Alternatywnie pobierz i rozpakuj wydanie, otwórz terminal w katalogu zawierają
 bash install.sh
 ```
 
-Nie uruchamiaj całego skryptu przez `sudo`. Skrypt wykrywa dystrybucję, sprawdza wymagania i pyta o zgodę na użycie systemowego menedżera pakietów, jeżeli brakuje zależności. Wspiera rodziny Fedora/Nobara (dnf), Arch/CachyOS/Manjaro (pacman), Debian/Ubuntu/Mint (apt) i openSUSE (zypper), jeśli wymagane pakiety są dostępne w skonfigurowanych repozytoriach. Na starszych systemach PySide6 może nie być dostępny w repozytorium; w takim przypadku należy zapewnić go dla systemowego Pythona ręcznie. Skrypt nie dodaje repozytoriów, nie używa sudo pip i nie wykonuje aktualizacji całego systemu. Na Archu przed instalacją pakietów zadbaj o aktualny system (unikaj częściowych aktualizacji). Natywny Lutris i jego API muszą działać z `/usr/bin/python3`; Flatpak Lutris nie wystarcza. Nie instalujemy automatycznie opcjonalnych narzędzi Wine, UMU, Winetricks i obsługi nośników — skrypt informuje o ich braku.
+Nie uruchamiaj całego skryptu przez `sudo`. Skrypt wykrywa dystrybucję, sprawdza wymagania i pyta o zgodę na użycie systemowego menedżera pakietów, jeżeli brakuje zależności. Wspiera rodziny Fedora/Nobara (dnf), Arch/CachyOS/Manjaro (pacman), Debian/Ubuntu/Mint (apt) i openSUSE (zypper), jeśli wymagane pakiety są dostępne w skonfigurowanych repozytoriach. Na starszych systemach PySide6 może nie być dostępny w repozytorium; w takim przypadku należy zapewnić go dla systemowego Pythona ręcznie. Skrypt nie dodaje repozytoriów, nie używa sudo pip i nie wykonuje aktualizacji całego systemu. Na Archu przed instalacją pakietów zadbaj o aktualny system (unikaj częściowych aktualizacji). Natywny Lutris i jego API muszą działać z `/usr/bin/python3`; Flatpak Lutris nie wystarcza. Skrypt informuje o brakujących opcjonalnych narzędziach Wine, UMU, Winetricks i obsługi nośników; na Ubuntu 26.04 amd64 oferuje osobno instalację pakietów i386.
 
 Po instalacji uruchom **GameBox Installer** z menu aplikacji lub:
 
@@ -74,7 +74,7 @@ Katalog angielski to `translations/en.json`; polskie teksty źródłowe są kluc
 
 ## Aktualizacje z GitHuba
 
-Ustawienia → Sprawdź aktualizacje…: oficjalne repozytorium [kostowski71/GameBoxInstaller](https://github.com/kostowski71/GameBoxInstaller), publiczne wydania bez prerelease. Obsługiwane są numery wersji z trzema lub czterema częściami. Nazwa ZIP musi odpowiadać tagowi, np. `gamebox_installer_v0_8_7.zip`, a metadane zasobu muszą zawierać SHA-256. Suma wykrywa uszkodzenia, nie jest niezależnym podpisem autora. Ręczne pobieranie nadal działa. Instalacja automatyczna w wersji zarządzanej: po zgodzie pobranie do prywatnego katalogu tymczasowego, ponowna weryfikacja SHA-256, kontrola ścieżek, rozmiaru, wersji i składni Pythona, zamiana procesu GUI przez helper bez Qt, instalacja za pomocą dotychczasowego backendu deployment. Błąd transakcji powoduje próbę rollbacku. Zachowywany jest katalog poprzedniej wersji pod `~/.local/opt/.gamebox-deploy-*/previous`; dokładne polecenie odzyskiwania jest w `update.log` w katalogu danych. Po instalacji użytkownik sam uruchamia aplikację. Nie ma automatycznego testu startu GUI, instalacji nowych zależności ani sprawdzania w tle. Nowe układy paczki wymagają ręcznego instalatora. Przed kolejnym wydaniem przetestuj aktualizację z poprzedniego publicznego wydania. Kopie poprzednich plików programu można usuwać ręcznie po testach; nie zawierają kopii gier. Sprawdzanie wydania: limit operacji sieciowej 10 s i niezależny limit QTimer 15 s dla procesu sprawdzającego; zamknięcie okna anuluje proces QProcess. Pobieranie ZIP nie podlega temu limitowi.
+Ustawienia → Sprawdź aktualizacje…: oficjalne repozytorium [kostowski71/GameBoxInstaller](https://github.com/kostowski71/GameBoxInstaller), publiczne wydania bez prerelease. Obsługiwane są numery wersji z trzema lub czterema częściami. Nazwa ZIP musi odpowiadać tagowi, np. `gamebox_installer_v0_8_8.zip`, a metadane zasobu muszą zawierać SHA-256. Suma wykrywa uszkodzenia, nie jest niezależnym podpisem autora. Ręczne pobieranie nadal działa. Instalacja automatyczna w wersji zarządzanej: po zgodzie pobranie do prywatnego katalogu tymczasowego, ponowna weryfikacja SHA-256, kontrola ścieżek, rozmiaru, wersji i składni Pythona, zamiana procesu GUI przez helper bez Qt, instalacja za pomocą dotychczasowego backendu deployment. Błąd transakcji powoduje próbę rollbacku. Zachowywany jest katalog poprzedniej wersji pod `~/.local/opt/.gamebox-deploy-*/previous`; dokładne polecenie odzyskiwania jest w `update.log` w katalogu danych. Po instalacji użytkownik sam uruchamia aplikację. Nie ma automatycznego testu startu GUI, instalacji nowych zależności ani sprawdzania w tle. Nowe układy paczki wymagają ręcznego instalatora. Przed kolejnym wydaniem przetestuj aktualizację z poprzedniego publicznego wydania. Kopie poprzednich plików programu można usuwać ręcznie po testach; nie zawierają kopii gier. Sprawdzanie wydania: limit operacji sieciowej 10 s i niezależny limit QTimer 15 s dla procesu sprawdzającego; zamknięcie okna anuluje proces QProcess. Pobieranie ZIP nie podlega temu limitowi.
 
 ## Testy
 
@@ -91,3 +91,11 @@ python3 tests/update_install_test.py
 
 Testy smoke wykorzystują atrapę Qt i Lutris, nie zastępują testu rzeczywistego GUI. Instalator sprawdzono na odizolowanym koncie; testy rzeczywistej instalacji pakietów i GUI na dystrybucjach pozostają do wykonania. Licencja projektu: [GPLv3](LICENSE). Informacje o zależnościach: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+
+### CI i paczki wydania
+
+`bash scripts/test.sh` uruchamia wszystkie zestawy testowe oddzielnie, testy smoke w obu językach oraz kontrolę składni. Wymaga zwykłego użytkownika, Python 3.10+, PyYAML i standardowych narzędzi GNU. Izoluje HOME/XDG. Dwa opcjonalne testy migracji wymagają starszych źródeł wskazanych w `GAMEBOX_LEGACY_TEST_SOURCE` i `GAMEBOX_PREVIOUS_TEST_SOURCE`; bez nich są pomijane.
+
+GitHub Actions uruchamia testy bez GUI w kontenerach Ubuntu 26.04 i Fedora 44 po pushu, pull requeście i ręcznym wyzwoleniu. Nie instaluje prawdziwego Lutris ani Wine w tych kontenerach, nie zastępuje testów VMware i nie publikuje wydań.
+
+Po zatwierdzeniu zmian wykonaj `python3 scripts/build_release.py`. Paczka w `dist/` pochodzi wyłącznie z zatwierdzonych plików HEAD, z listy zgodnej z aktualizatorami 0.8.5–0.8.7. Pliki organizacyjne repozytorium (np. `.github`, CHANGELOG, skrypty CI) nie są częścią paczki aktualizacyjnej; są dostępne w repozytorium. Przed publikacją postępuj według [checklisty](RELEASE_CHECKLIST.md).

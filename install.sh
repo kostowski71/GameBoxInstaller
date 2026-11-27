@@ -28,7 +28,7 @@ if [[ -r /etc/os-release ]]; then
     *' suse '*|*' opensuse '*|*' opensuse-tumbleweed '*|*' opensuse-leap '*) family=zypper;;
   esac
 fi
-printf 'GameBox Installer v0.8.7 — %s\n' "$distro"
+printf 'GameBox Installer v0.8.8 — %s\n' "$distro"
 missing=(); packages=()
 add() { missing+=("$1"); [[ -z "$2" ]] || packages+=("$2"); }
 probe() { [[ -x "$PY" ]] && "$PY" -c "$1" >/dev/null 2>&1; }

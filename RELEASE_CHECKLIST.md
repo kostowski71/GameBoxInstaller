@@ -1,11 +1,11 @@
 # Publication checklist (maintainer)
 
-The project has selected GPLv3 (GPL-3.0-only). Before making the repository public, confirm the rights to all contributed material, review the source and the third-party notices, and add any missing original copyright notices. Use the license and notices included with the project. Preserve the AI-assisted provenance statement; it is not a guarantee of originality or copyright ownership.
-
-- Review `git status` and `git diff --cached`; do not publish user data, credentials, tokens, private paths, game files or backups. Take screenshots with a clean test account.
-- Test on native Lutris and at least one distribution other than Nobara before claiming general compatibility.
-- Build the release ZIP from the reviewed tracked source, including `LICENSE` and `THIRD_PARTY_NOTICES.md`. Do not bundle third-party runner archives or game files.
-- Tag the reviewed commit `v0.8.7` (if this version has not already been released). Attach a ZIP named `gamebox_installer_v0_8_7.zip` to the GitHub release. A tag or the automatically generated source archive alone is not enough for the verified-download button. GitHub must provide a SHA-256 asset digest.
-- The updater checks published non-prerelease releases in a public repository. A GitHub prerelease will not be returned by the current `/releases/latest` checker. Test a real download and automatic installation from a prior installed release before advertising this feature.
-- Keep previous release ZIPs for manual rollback. Automatic installation retains the previous program and logs the recovery command; the deployment backend attempts rollback on transaction failure. A successful deployment does not guarantee successful GUI startup.
-- Switch visibility to public only after review; do not commit tokens or change visibility accidentally.
+- Confirm rights to contributed materials; review GPL-3.0-only license, third-party notices and attribution. Preserve AI provenance; it is not proof of originality.
+- Review current source **and Git history** for tokens, credentials, private paths, game files, backups and personal data before changing visibility. Rotate any exposed credentials; deleting a current file does not remove history.
+- Verify CI on Ubuntu and Fedora. Headless CI is not a real desktop/Wine test. Test native Lutris, actual GUI, media and updates on disposable data. Record untested cases in release notes.
+- Enable GitHub private vulnerability reporting and Issues as appropriate; review settings before publishing.
+- Commit the reviewed version, then run `python3 scripts/build_release.py`. It produces `dist/gamebox_installer_v<version_with_underscores>.zip` from HEAD, using only the paths allowed by older updaters. Do not upload the full repository source ZIP as the updater asset. The builder prints SHA-256; inspect the ZIP and compare the digest. Keep the source available under GPLv3.
+- Tag the exact reviewed commit using the matching version (e.g. `v0.8.8`). Attach the generated ZIP to the GitHub Release. A tag or GitHub's auto-generated source archive alone is not enough. GitHub must provide a SHA-256 asset digest.
+- The current updater checks `/releases/latest` in a public repo and excludes drafts and prereleases. A beta can be published as a normal release clearly labeled beta in its title and notes if it is intended to be discoverable by this updater. Do not silently treat it as stable. Alternatively change the updater's prerelease policy before publishing.
+- Test a real update from the prior installed version, then launch GameBox and verify settings and test games. Keep previous release ZIPs for rollback. The updater attempts rollback on deployment failure, not on later GUI failure.
+- Make visibility public only after explicit maintainer approval. Do not publish automatically in CI.

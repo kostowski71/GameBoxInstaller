@@ -1,0 +1,44 @@
+name: CI tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Headless / ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:26.04
+            packages: apt-get update && apt-get install -y --no-install-recommends python3 python3-yaml bash coreutils util-linux passwd libglib2.0-bin
+          - image: fedora:44
+            packages: dnf -y install python3 python3-pyyaml bash coreutils util-linux shadow-utils glib2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run isolated tests as non-root
+        env:
+          IMAGE: ${{ matrix.image }}
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          docker run --rm --mount "type=bind,source=$GITHUB_WORKSPACE,target=/src,readonly" \
+            --env PACKAGES "$IMAGE" bash -ec '
+              bash -ec "$PACKAGES"
+              useradd -m gamebox-ci
+              runuser -u gamebox-ci -- bash /src/scripts/test.sh
+            '
+  release-package:
+    name: Validate release package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python3 scripts/build_release.py

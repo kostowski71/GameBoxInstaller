@@ -3,9 +3,12 @@
   <h1>GameBox Installer</h1>
   <p>Instaluj i zarządzaj grami Windows na Linuksie — także tymi z pudełkowych wydań CD i DVD.</p>
   <p><a href="README.en.md">English</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Wydania</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Zgłoś problem</a></p>
+  <p><a href="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml"><img src="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml/badge.svg" alt="CI tests"></a></p>
 </div>
 
-> **Wersja rozwojowa 0.8.7.** Projekt niezależny od Lutris. Testowany na Nobara Linux (KDE) oraz Ubuntu 26.04.1 LTS (GNOME, VMware). Zgodność z pozostałymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
+> **Wersja rozwojowa 0.8.8.** Projekt niezależny od Lutris. Testowany na Nobara Linux (KDE) oraz Ubuntu 26.04.1 LTS (GNOME, VMware). Zgodność z pozostałymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
+
+[Historia zmian](https://github.com/kostowski71/GameBoxInstaller/blob/main/CHANGELOG.md) · [Współtworzenie](https://github.com/kostowski71/GameBoxInstaller/blob/main/CONTRIBUTING.md) · [Bezpieczeństwo](https://github.com/kostowski71/GameBoxInstaller/blob/main/SECURITY.md)
 
 ## Czym jest GameBox?
 

@@ -1,6 +1,6 @@
 # GameBox Installer — dokumentacja techniczna / developer notes
 
-Wersja rozwojowa v0.8.4.2. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
+Wersja rozwojowa v0.8.5. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
 
 GameBox Installer ułatwia instalowanie gier Windows z EXE/MSI i nośników CD/DVD/BD/ISO, import istniejących gier, zarządzanie bibliotekami i prefiksami Wine, runnerami oraz Winetricks.
 
@@ -74,7 +74,7 @@ Katalog angielski to `translations/en.json`; polskie teksty źródłowe są kluc
 
 ## Aktualizacje z GitHuba
 
-Ustawienia → Sprawdź aktualizacje…: aplikacja korzysta z oficjalnego repozytorium [kostowski71/GameBoxInstaller](https://github.com/kostowski71/GameBoxInstaller). Prywatne repozytorium nie jest dostępne dla niezalogowanego mechanizmu aktualizacji. Program sprawdza najnowsze opublikowane wydanie bez prerelease. Obsługuje numery wersji z trzema lub czterema częściami, np. v0.8.4.1 i v0.8.3.4. ZIP musi nosić nazwę `gamebox_installer_v0_8_4_1.zip` odpowiednią dla tagu i mieć sumę SHA-256 w metadanych GitHub Releases. Pobieranie sprawdza rozmiar i sumę, nie nadpisuje plików, nie rozpakowuje ani nie uruchamia kodu. Suma kontrolna wykrywa uszkodzenia, nie potwierdza niezależnie tożsamości autora. Po pobraniu zamknij aplikację, rozpakuj do nowego katalogu i uruchom `bash install.sh`. Instalacja aktualizacji z GUI pozostaje planowana. Nie ma sprawdzania w tle.
+Ustawienia → Sprawdź aktualizacje…: oficjalne repozytorium [kostowski71/GameBoxInstaller](https://github.com/kostowski71/GameBoxInstaller), publiczne wydania bez prerelease. Obsługiwane są numery wersji z trzema lub czterema częściami. Nazwa ZIP musi odpowiadać tagowi, np. `gamebox_installer_v0_8_5.zip`, a metadane zasobu muszą zawierać SHA-256. Suma wykrywa uszkodzenia, nie jest niezależnym podpisem autora. Ręczne pobieranie nadal działa. Instalacja automatyczna w wersji zarządzanej: po zgodzie pobranie do prywatnego katalogu tymczasowego, ponowna weryfikacja SHA-256, kontrola ścieżek, rozmiaru, wersji i składni Pythona, zamiana procesu GUI przez helper bez Qt, instalacja za pomocą dotychczasowego backendu deployment. Błąd transakcji powoduje próbę rollbacku. Zachowywany jest katalog poprzedniej wersji pod `~/.local/opt/.gamebox-deploy-*/previous`; dokładne polecenie odzyskiwania jest w `update.log` w katalogu danych. Po instalacji użytkownik sam uruchamia aplikację. Nie ma automatycznego testu startu GUI, instalacji nowych zależności ani sprawdzania w tle. Nowe układy paczki wymagają ręcznego instalatora. Przed kolejnym wydaniem przetestuj aktualizację z poprzedniego publicznego wydania. Kopie poprzednich plików programu można usuwać ręcznie po testach; nie zawierają kopii gier.
 
 ## Testy
 
@@ -86,6 +86,7 @@ GAMEBOX_UI_LANGUAGE=en python3 tests/smoke_test.py
 python3 tests/deployment_test.py
 python3 tests/sidebar_test.py
 python3 tests/updates_test.py
+python3 tests/update_install_test.py
 ```
 
 Testy smoke wykorzystują atrapę Qt i Lutris, nie zastępują testu rzeczywistego GUI. Instalator sprawdzono na odizolowanym koncie; testy rzeczywistej instalacji pakietów i GUI na dystrybucjach pozostają do wykonania. Licencja projektu: [GPLv3](LICENSE). Informacje o zależnościach: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

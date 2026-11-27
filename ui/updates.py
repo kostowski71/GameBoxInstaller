@@ -1,4 +1,4 @@
-"""Manual update check and download, using a separate non-Qt worker."""
+"""Update check, download and installation request using a separate worker."""
 import json
 from pathlib import Path
 import sys
@@ -12,9 +12,11 @@ from ui.qt import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushBu
 class UpdatesDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle(t('Aktualizacje GameBox Installer')); self.resize(620, 460)
+        self.setWindowTitle(t('Aktualizacje GameBox Installer')); self.resize(800, 460)
         self.settings = parent.parent().settings
-        self.info = None; self.action = None
+        self.info = None; self.action = None; self.update_requested = None
+        from deployment import installed_here
+        self.can_install = installed_here()
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(tf('Zainstalowana wersja: {1}', {1: VERSION})))
         hint = QLabel(t('Aktualizacje pochodzą z oficjalnego repozytorium GitHub. Sprawdzanie działa po publikacji publicznego wydania.'))
@@ -28,6 +30,9 @@ class UpdatesDialog(QDialog):
         row = QHBoxLayout(); layout.addLayout(row)
         self.page_button = QPushButton(t('Otwórz wydanie na GitHubie')); row.addWidget(self.page_button)
         self.download_button = QPushButton(t('Pobierz zweryfikowany ZIP…')); row.addWidget(self.download_button)
+        self.install_button = QPushButton(t('Pobierz i zainstaluj…')); row.addWidget(self.install_button)
+        self.install_button.clicked.connect(self.install_update)
+        self.install_button.setToolTip(t('Dostępne tylko w wersji zainstalowanej przez install.sh.'))
         self.close_button = QPushButton(t('Zamknij')); row.addWidget(self.close_button)
         self.close_button.clicked.connect(self.reject); self.download_button.clicked.connect(self.download)
         self.page_button.clicked.connect(self.open_page)
@@ -37,13 +42,21 @@ class UpdatesDialog(QDialog):
 
     def invalidate(self, *_):
         self.info = None
-        self.page_button.setEnabled(False); self.download_button.setEnabled(False)
+        self.page_button.setEnabled(False); self.download_button.setEnabled(False); self.install_button.setEnabled(False)
 
     def busy(self, value):
         self.repo.setEnabled(not value); self.check_button.setEnabled(not value)
         self.close_button.setEnabled(not value)
         self.page_button.setEnabled(not value and bool(self.info))
         self.download_button.setEnabled(not value and bool(self.info and self.info['newer'] and self.info['asset']))
+
+        self.install_button.setEnabled(self.can_install and not value and bool(self.info and self.info['newer'] and self.info['asset']))
+
+    def install_update(self):
+        if not self.can_install or self.action or not self.info or not self.info['newer'] or not self.info['asset']: return
+        if QMessageBox.question(self, t('Aktualizacje'), t('Pobrać i zainstalować aktualizację? Program zostanie zamknięty po pobraniu. Niezapisane zmiany ustawień zostaną odrzucone. Gry i dane pozostaną bez zmian.'), QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes: return
+        self.status.setText(t('Pobieranie i weryfikacja SHA-256…'))
+        self.start('prepare', OFFICIAL_REPOSITORY, self.info['tag'])
 
     def start(self, action, *args):
         self.action = action; self.busy(True)
@@ -85,6 +98,9 @@ class UpdatesDialog(QDialog):
                 text = tf('Dostępna wersja: {1}', {1:data['tag']}) if data['newer'] else t('Masz aktualną wersję (lub nowszą).')
                 if data['newer'] and not data['asset']: text += '\n' + t('Brak ZIP z dostępną sumą SHA-256. Otwórz wydanie na GitHubie.')
                 self.status.setText(text)
+            elif action == 'prepare':
+                self.update_requested = data
+                self.accept()
             elif action == 'download':
                 self.status.setText(tf('Zweryfikowano i zapisano: {1}', {1:data['path']}))
                 QMessageBox.information(self, t('Aktualizacje'), t('Zamknij aplikację, rozpakuj ZIP do nowego folderu i uruchom bash install.sh. Pobrany kod nie został uruchomiony.'))

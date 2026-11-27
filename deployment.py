@@ -5,6 +5,7 @@ import io
 import os
 from pathlib import Path
 import shutil
+import shlex
 import stat
 import subprocess
 import sys
@@ -122,7 +123,7 @@ def data_root(home, variable, fallback):
     return path.resolve()
 
 
-def run(action, *, remove_shortcut=True, remove_settings=False):
+def run(action, *, remove_shortcut=True, remove_settings=False, keep_previous=False):
     if os.getuid() == 0:
         raise RuntimeError('Run as your normal user, not root.')
     home = Path.home().resolve()
@@ -172,6 +173,8 @@ def run(action, *, remove_shortcut=True, remove_settings=False):
         if had_target and not owned_dir(target): raise RuntimeError(f'Unmanaged installation: {target}')
         if had_old and not legacy_owned(old_target): raise RuntimeError(f'Unmanaged old installation: {old_target}')
         if active(target) or active(old_target): raise RuntimeError('Close GameBox Installer and wait for its operations to finish, then retry.')
+        if keep_previous and (action != 'install' or not had_target or had_old or exists(old_data)):
+            raise RuntimeError('Automatic updates require an existing managed installation without pending legacy migration.')
         if action == 'uninstall' and not had_target:
             print('No managed installation found. User data unchanged.'); return
         if action == 'install' and exists(old_data) and exists(appdata):
@@ -260,7 +263,11 @@ def run(action, *, remove_shortcut=True, remove_settings=False):
             except BaseException:
                 print(f'Rollback incomplete; recovery files kept at {work}',file=sys.stderr); raise
             shutil.rmtree(work); raise
-        shutil.rmtree(work)
+        if keep_previous:
+            print(f'Previous program retained: {previous}')
+            print(f'Restore after closing GameBox: bash {shlex.quote(str(previous / "install.sh"))} --no-deps')
+        else:
+            shutil.rmtree(work)
     if action == 'install':
         print(f'Installed: {target}\nLaunch from the application menu or run:\n  {launcher}')
         if moved_data: print(f'Migrated user data: {appdata}')

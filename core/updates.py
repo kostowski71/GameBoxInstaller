@@ -1,16 +1,17 @@
-"""GitHub Releases checker and verified ZIP download. No downloaded code is executed."""
+"""GitHub Releases checker, verified ZIP download and update preparation."""
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import shutil
 import tempfile
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
 from urllib.error import HTTPError
 
-VERSION = '0.8.4.2'
+VERSION = '0.8.5'
 OFFICIAL_REPOSITORY = 'kostowski71/GameBoxInstaller'
 MAX_PACKAGE = 64 * 1024 * 1024
 MAX_JSON = 2 * 1024 * 1024
@@ -116,6 +117,16 @@ def download(repo, tag, destination):
         os.unlink(temp)
 
 
+def prepare(tag):
+    directory = Path(tempfile.mkdtemp(prefix='gamebox-update-'))
+    try:
+        result = download(OFFICIAL_REPOSITORY, tag, directory / 'release.zip')
+        return {**result, 'tag': tag}
+    except BaseException:
+        shutil.rmtree(directory)
+        raise
+
+
 def main():
     try:
         action, repo, *args = sys.argv[1:]
@@ -123,6 +134,8 @@ def main():
             result = check(repo)
         elif action == 'download' and len(args) == 2:
             result = download(repo, *args)
+        elif action == 'prepare' and repo == OFFICIAL_REPOSITORY and len(args) == 1:
+            result = prepare(args[0])
         else:
             raise ValueError('Invalid update worker arguments.')
         print(json.dumps({'ok': True, 'result': result}, ensure_ascii=True))

@@ -25,12 +25,13 @@ from ui.qt import QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFor
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('GameBox Installer — v0.8.4.2')
+        self.setWindowTitle('GameBox Installer — v0.8.5')
         self.resize(1080, 790)
         self.settings = QSettings('LocalTools', 'GameBoxInstaller')
         try: library_default()
         except Exception as e: QMessageBox.warning(self,t('Biblioteki gier'),str(e))
         self.uninstall_requested = False
+        self.update_requested = None
         self.operation = None
         self.pending = None
         self.selecting_exe = False
@@ -42,7 +43,7 @@ class Window(QWidget):
         self.process.finished.connect(self.finished)
         self.process.errorOccurred.connect(self.process_error)
         outer = QVBoxLayout(self)
-        header = QLabel('GameBox Installer  ·  v0.8.4.2'); header.setStyleSheet('font-size: 23px; font-weight: 700; padding: 6px;')
+        header = QLabel('GameBox Installer  ·  v0.8.5'); header.setStyleSheet('font-size: 23px; font-weight: 700; padding: 6px;')
         header_row=QHBoxLayout(); header_row.addWidget(header,1); self.runner_manager_button=QPushButton(t('Wersje Wine / Proton…')); self.runner_manager_button.clicked.connect(lambda: self.open_runner_manager()); header_row.addWidget(self.runner_manager_button); self.storage_button=QPushButton(t('Biblioteki gier…')); self.storage_button.clicked.connect(self.open_storage_manager); header_row.addWidget(self.storage_button); self.app_settings_button=QPushButton(t('Ustawienia…')); self.app_settings_button.clicked.connect(self.open_app_settings); header_row.addWidget(self.app_settings_button); outer.addLayout(header_row)
         body = QHBoxLayout(); outer.addLayout(body, 1)
         self.build_sidebar(body)
@@ -85,7 +86,7 @@ class Window(QWidget):
         self.disc_process=QProcess(self); self.disc_process.finished.connect(self.disc_finished); self.disc_process.errorOccurred.connect(lambda e: self.disc_failed())
         self.disc_context=None; self.disc_retry=0; self.disc_dialog=False
         self.disc_watchdog=QTimer(self); self.disc_watchdog.setSingleShot(True); self.disc_watchdog.timeout.connect(self.disc_timeout)
-        self.write(t('v0.8.4.2: Biblioteki gier i zarządzanie środowiskami Wine.'))
+        self.write(t('v0.8.5: Biblioteki gier i zarządzanie środowiskami Wine.'))
         self.update_controls()
 
     def build_sidebar(self, body):
@@ -576,6 +577,15 @@ class Window(QWidget):
         previous_language=app_settings()['language']
         dialog=AppSettingsDialog(self)
         result=dialog.exec()
+        if dialog.update_requested:
+            from core.update_install import discard
+            if self.operation or self.pending or self.selecting_exe or self.games_page.busy() or self.disc_context:
+                discard(dialog.update_requested['path'])
+                QMessageBox.information(self, t('Operacja w toku'), t('Najpierw zakończ bieżący proces.')); return
+            self.update_requested = dialog.update_requested
+            if not self.close():
+                discard(self.update_requested['path']); self.update_requested = None
+            return
         if dialog.uninstall_requested:
             if self.operation or self.pending or self.selecting_exe or self.games_page.busy() or self.disc_context:
                 QMessageBox.information(self, t('Operacja w toku'), t('Najpierw zakończ bieżący proces.')); return

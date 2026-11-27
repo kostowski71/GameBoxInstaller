@@ -16,7 +16,7 @@ from ui.qt import QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, 
 class AppSettingsDialog(QDialog):
     def __init__(self,parent):
         super().__init__(parent); self.setWindowTitle(t('Ustawienia aplikacji')); self.resize(660,510)
-        self.uninstall_requested=False
+        self.uninstall_requested=False; self.update_requested=None
         self.data=app_settings(); layout=QVBoxLayout(self); form=QFormLayout(); layout.addLayout(form)
         self.language=QComboBox()
         for label,code in [(t('Automatycznie (język systemu)'),'auto'),('Polski','pl'),('English','en')]: self.language.addItem(label,code)
@@ -41,9 +41,8 @@ class AppSettingsDialog(QDialog):
         self.remember=QCheckBox(t('Zapamiętuj ostatnie katalogi')); self.remember.setChecked(self.data['remember_dirs']); layout.addWidget(self.remember)
         hint=QLabel(t('Zmiany dotyczą nowych instalacji. Stare prefiksy zostają w dotychczasowych katalogach. Kopie bezpieczeństwa konfiguracji i historia przenoszenia pozostają w katalogu aplikacji.')); hint.setWordWrap(True); layout.addWidget(hint)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel|QDialogButtonBox.StandardButton.RestoreDefaults); buttons.accepted.connect(self.save); buttons.rejected.connect(self.reject); buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).clicked.connect(self.reset); layout.addWidget(buttons)
-        from ui.updates import UpdatesDialog
         updates=QPushButton(t('Sprawdź aktualizacje…')); layout.addWidget(updates)
-        updates.clicked.connect(lambda: UpdatesDialog(self).exec())
+        updates.clicked.connect(self.open_updates)
         from deployment import installed_here
         remove=QPushButton(t('Odinstaluj GameBox Installer…'))
         remove.setEnabled(installed_here())
@@ -52,6 +51,13 @@ class AppSettingsDialog(QDialog):
         if not remove.isEnabled():
             note=QLabel(t('Odinstalowanie jest dostępne w wersji zainstalowanej przez install.sh.'))
             note.setWordWrap(True); layout.addWidget(note)
+    def open_updates(self):
+        from ui.updates import UpdatesDialog
+        dialog = UpdatesDialog(self)
+        dialog.exec()
+        if dialog.update_requested:
+            self.update_requested = dialog.update_requested
+            self.reject()
     def request_uninstall(self):
         from deployment import installed_here
         if not installed_here(): return

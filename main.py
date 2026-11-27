@@ -43,6 +43,15 @@ def main():
     w = Window()
     w.show()
     result = app.exec()
+    if w.update_requested:
+        from core.update_install import handoff
+        from ui.qt import QMessageBox
+        from core.i18n import t
+        try:
+            handoff(w.update_requested)
+        except (OSError, RuntimeError, ValueError) as exc:
+            QMessageBox.critical(None, t('Aktualizacje'), str(exc))
+            return 1
     if w.uninstall_requested:
         from ui.qt import QMessageBox
         from core.i18n import t

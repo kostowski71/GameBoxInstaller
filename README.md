@@ -5,7 +5,7 @@
   <p><a href="README.en.md">English</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Wydania</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Zgłoś problem</a></p>
 </div>
 
-> **Wersja rozwojowa 0.8.4.2.** Projekt niezależny od Lutris. Testowany głównie na Nobara Linux z KDE; zgodność z innymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
+> **Wersja rozwojowa 0.8.5.** Projekt niezależny od Lutris. Testowany głównie na Nobara Linux z KDE; zgodność z innymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
 
 ## Czym jest GameBox?
 
@@ -111,7 +111,7 @@ Biblioteki można dodawać w **Biblioteki gier…**. Pliki gier mogą znajdować
 
 ## Aktualizacje i odinstalowanie
 
-W **Ustawienia → Sprawdź aktualizacje** można sprawdzić opublikowane wydania i pobrać ZIP z weryfikacją SHA-256, o ile GitHub udostępnia sumę kontrolną. Na razie instalacja aktualizacji jest ręczna: zamknij program, rozpakuj paczkę do nowego katalogu i uruchom `bash install.sh`. Mechanizm nie obsługuje prywatnych repozytoriów bez uwierzytelnienia, nie instaluje aktualizacji automatycznie ani nie sprawdza ich w tle.
+W **Ustawienia → Sprawdź aktualizacje** można sprawdzić publiczne wydania i pobrać ZIP zweryfikowany przez SHA-256 lub wybrać **Pobierz i zainstaluj** (wersja zainstalowana przez `install.sh`). Po potwierdzeniu i pobraniu program zamknie się, a osobny proces podmieni pliki bez `sudo`. Uruchom ponownie GameBox z menu. Ustawienia, gry i prefiksy pozostają na miejscu. Poprzednie pliki programu są zachowywane, a ścieżka i polecenie przywrócenia znajdują się w `~/.local/share/gamebox-installer/update.log` (lub w odpowiednim katalogu XDG). W razie błędu transakcji instalator próbuje przywrócić poprzednią wersję; nie sprawdza jednak automatycznie działania nowego GUI. Prywatne repozytorium nie jest dostępne bez uwierzytelnienia. Aktualizacje nie są sprawdzane w tle. Wydania zmieniające strukturę pakietu lub zależności mogą wymagać ręcznego `install.sh`.
 
 Aby odinstalować aplikację, wybierz odpowiedni przycisk w ustawieniach lub wykonaj:
 

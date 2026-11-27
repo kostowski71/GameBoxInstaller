@@ -11,6 +11,8 @@
 
 GameBox Installer to graficzne narzędzie, które ułatwia instalowanie lokalnych gier Windows i dodawanie ich do biblioteki natywnego Lutris. Powstało z myślą o klasycznych grach i fizycznych nośnikach, ale obsługuje również współczesne instalatory oraz runnery. Nie zastępuje Lutris, Wine ani Protona — korzysta z nich.
 
+**Rozwój wspomagany przez AI:** projekt powstał z wykorzystaniem ChatGPT (OpenAI) do tworzenia i poprawiania kodu, dokumentacji oraz testów. Ikona aplikacji również powstała z pomocą AI. Kierunek rozwoju, decyzje projektowe i praktyczne testy na Linuksie należą do opiekuna projektu.
+
 ## Funkcje
 
 | Instalowanie | Zarządzanie |
@@ -109,6 +111,33 @@ Jeśli `~/.local/bin` jest w PATH, wystarczy `gamebox-installer`.
 4. Uruchamiaj grę z Lutris; w GameBox zarządzaj plikami, dodatkami i bibliotekami Winetricks.
 
 Biblioteki można dodawać w **Biblioteki gier…**. Pliki gier mogą znajdować się na NTFS, ale zarządzane prefiksy Wine wymagają odpowiedniego linuksowego systemu plików (np. Btrfs lub ext4). Przed usunięciem starej kopii sprawdź działanie gry i zapisy.
+
+## Rozwiązywanie problemów
+
+### GNOME (Ubuntu): „msiexec.exe is not responding” podczas instalacji
+
+Niektóre instalatory Windows uruchamiane przez Wine lub Proton mogą chwilowo nie odpowiadać na komunikaty okna, mimo że nadal kopiują pliki. Zjawisko zaobserwowano podczas instalacji Torchlight z płyty na Ubuntu 26.04.1 LTS w VMware. Jeżeli widać postęp instalacji lub aktywność dysku/nośnika, wybierz **Wait** zamiast **Force Quit** i sprawdź, czy instalacja postępuje.
+
+W GNOME można wydłużyć limit oczekiwania na odpowiedź okna do 60 sekund (bez `sudo`):
+
+```bash
+gsettings get org.gnome.mutter check-alive-timeout
+gsettings set org.gnome.mutter check-alive-timeout 60000
+```
+
+Opcjonalnie można całkowicie wyłączyć wykrywanie braku odpowiedzi (niezalecane na stałe):
+
+```bash
+gsettings set org.gnome.mutter check-alive-timeout 0
+```
+
+Przywrócenie ustawienia domyślnego:
+
+```bash
+gsettings reset org.gnome.mutter check-alive-timeout
+```
+
+Jeżeli wcześniej używano własnej wartości, przywróć ją poleceniem `gsettings set` zamiast resetowania. Ustawienie dotyczy wszystkich okien w sesji GNOME bieżącego użytkownika, nie tylko GameBox. Nie naprawia rzeczywiście zawieszonych instalatorów. GameBox nie zmienia go automatycznie. Źródło: [schemat ustawień GNOME Mutter](https://github.com/GNOME/mutter/blob/main/data/org.gnome.mutter.gschema.xml.in).
 
 ## Aktualizacje i odinstalowanie
 

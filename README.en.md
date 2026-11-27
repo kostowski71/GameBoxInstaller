@@ -11,6 +11,8 @@
 
 GameBox Installer is a desktop helper for installing local Windows games and adding them to native Lutris. Built with classic PC games and physical media in mind, it also supports modern installers and runners. It complements rather than replaces Lutris, Wine or Proton.
 
+**AI-assisted development:** the project was created with the help of ChatGPT (OpenAI) for writing and refining code, documentation and tests. The application icon was also created with AI assistance. The project maintainer guides development, makes design decisions and performs practical Linux testing.
+
 ## Features
 
 | Installation | Management |
@@ -109,6 +111,33 @@ If `~/.local/bin` is on PATH, simply run `gamebox-installer`.
 4. Launch the game from Lutris; manage files, add-ons and Winetricks components in GameBox.
 
 Add more storage locations with **Game libraries…**. Game files can reside on NTFS, but managed Wine prefixes require an appropriate Linux filesystem such as Btrfs or ext4. Test the game and saves before removing old copies.
+
+## Troubleshooting
+
+### GNOME (Ubuntu): “msiexec.exe is not responding” during installation
+
+Some Windows installers running under Wine or Proton may temporarily stop responding to window events while still copying files. This was observed while installing Torchlight from disc on Ubuntu 26.04.1 LTS in VMware. If installation progress or disk/media activity is visible, choose **Wait** rather than **Force Quit** and check whether installation continues to make progress.
+
+On GNOME, you can increase the window response timeout to 60 seconds (without `sudo`):
+
+```bash
+gsettings get org.gnome.mutter check-alive-timeout
+gsettings set org.gnome.mutter check-alive-timeout 60000
+```
+
+Optionally, disable unresponsive-window detection entirely (not recommended permanently):
+
+```bash
+gsettings set org.gnome.mutter check-alive-timeout 0
+```
+
+Restore the default setting:
+
+```bash
+gsettings reset org.gnome.mutter check-alive-timeout
+```
+
+If you previously used a custom value, restore it with `gsettings set` instead of resetting. This setting affects all windows in the current user's GNOME session, not just GameBox. It does not fix genuinely frozen installers. GameBox does not change it automatically. Source: [GNOME Mutter settings schema](https://github.com/GNOME/mutter/blob/main/data/org.gnome.mutter.gschema.xml.in).
 
 ## Updates and uninstall
 

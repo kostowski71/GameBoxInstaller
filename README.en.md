@@ -44,7 +44,45 @@ GameBox Installer is a desktop helper for installing local Windows games and add
 
 Requirements: Linux, Git (for cloning), Python 3.10+, PySide6, PyYAML and **native Lutris** accessible from the system Python. A Flatpak-only Lutris installation is not supported.
 
-Once the repository is public, install with one command:
+The commands below target x86_64 (AMD/Intel) PCs and install required dependencies, system Wine, Winetricks and media utilities. Run them as your normal user; `sudo` is used only for system packages. Cloning without authentication will work once the repository is public.
+
+### Fedora / Nobara (44 and newer)
+
+```bash
+sudo dnf install git python3 python3-pyside6 python3-pyyaml lutris \
+  wine winetricks glib2 util-linux udisks2 psmisc && \
+git clone https://github.com/kostowski71/GameBoxInstaller.git && \
+cd GameBoxInstaller && bash install.sh
+```
+
+### Ubuntu 26.04 LTS (amd64)
+
+PySide6 and Wine packages require Universe, while Lutris requires Multiverse. Enabling the i386 architecture allows installation of 32-bit Wine needed by many older games.
+
+```bash
+sudo apt update && \
+sudo apt install software-properties-common && \
+sudo add-apt-repository -y universe && \
+sudo add-apt-repository -y multiverse && \
+sudo dpkg --add-architecture i386 && \
+sudo apt update && \
+sudo apt install git python3 python3-pyside6.qtwidgets python3-yaml lutris \
+  wine wine64 wine32:i386 winetricks libglib2.0-bin util-linux udisks2 eject psmisc && \
+git clone https://github.com/kostowski71/GameBoxInstaller.git && \
+cd GameBoxInstaller && bash install.sh
+```
+
+**Ubuntu 24.04 LTS and older:** the required PySide6 packages are not available in their standard repositories. The commands above do not target these releases; supporting them requires a separate solution and testing.
+
+### Proton / UMU (optional)
+
+To run installers and tools directly with Proton, GameBox needs `umu-run` on PATH. Check with `command -v umu-run`. It is not required if you only use standalone Wine.
+
+On Fedora/Nobara, if the package is available in your configured repositories, install it with `sudo dnf install umu-launcher`. Otherwise (including Ubuntu), follow the [official UMU instructions](https://github.com/Open-Wine-Components/umu-launcher#readme) or select the RPM/DEB matching your distribution from [UMU Releases](https://github.com/Open-Wine-Components/umu-launcher/releases). Do not install packages built for a different OS release. Lutris's own runtime does not necessarily expose `umu-run` on PATH.
+
+GPU drivers and Vulkan/OpenGL libraries (including 32-bit libraries where required by the game and runner) must match your hardware. See [Lutris driver installation instructions](https://github.com/lutris/docs/blob/master/InstallingDrivers.md).
+
+### Other distributions or systems with dependencies already installed
 
 ```bash
 git clone https://github.com/kostowski71/GameBoxInstaller.git && cd GameBoxInstaller && bash install.sh
@@ -52,7 +90,7 @@ git clone https://github.com/kostowski71/GameBoxInstaller.git && cd GameBoxInsta
 
 Alternatively, extract the ZIP from [Releases](https://github.com/kostowski71/GameBoxInstaller/releases) and run `bash install.sh` in its directory.
 
-The installer checks dependencies and offers to install missing packages. **Do not run the entire script with sudo.** Recognized package-manager families: Fedora/Nobara (`dnf`), Debian/Ubuntu/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`) and openSUSE (`zypper`). Package availability and GUI compatibility depend on the distribution version. Avoid partial upgrades on Arch. Wine, UMU, Winetricks and media utilities may be needed for specific features; missing optional tools are reported.
+The installer checks dependencies and offers to install missing packages. It also recognizes Debian/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`) and openSUSE (`zypper`). Avoid partial upgrades on Arch. **Do not run the entire script with sudo.** Package names were checked against distribution documentation; a complete installation on clean Fedora and Ubuntu systems has not yet been tested. GameBox has primarily been tested on Nobara.
 
 Launch from the desktop menu or run:
 

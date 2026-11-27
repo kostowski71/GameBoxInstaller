@@ -44,7 +44,45 @@ GameBox Installer to graficzne narzędzie, które ułatwia instalowanie lokalnyc
 
 Wymagane: Linux, Git (do klonowania), Python 3.10+, PySide6, PyYAML i **natywny Lutris** dostępny dla systemowego Pythona. Lutris zainstalowany wyłącznie przez Flatpak nie jest obsługiwany.
 
-Gdy repozytorium będzie publiczne, wystarczy jedno polecenie:
+Poniższe polecenia są przeznaczone dla komputerów x86_64 (AMD/Intel) i instalują wymagane zależności, systemowe Wine, Winetricks oraz narzędzia obsługi nośników. Uruchom je jako zwykły użytkownik; `sudo` służy wyłącznie do instalacji pakietów systemowych. Klonowanie bez logowania będzie działało po upublicznieniu repozytorium.
+
+### Fedora / Nobara (44 i nowsze)
+
+```bash
+sudo dnf install git python3 python3-pyside6 python3-pyyaml lutris \
+  wine winetricks glib2 util-linux udisks2 psmisc && \
+git clone https://github.com/kostowski71/GameBoxInstaller.git && \
+cd GameBoxInstaller && bash install.sh
+```
+
+### Ubuntu 26.04 LTS (amd64)
+
+Pakiety PySide6 i Wine wymagają repozytorium Universe, a Lutris — Multiverse. Dodanie architektury i386 umożliwia instalację 32-bitowego Wine potrzebnego wielu starszym grom.
+
+```bash
+sudo apt update && \
+sudo apt install software-properties-common && \
+sudo add-apt-repository -y universe && \
+sudo add-apt-repository -y multiverse && \
+sudo dpkg --add-architecture i386 && \
+sudo apt update && \
+sudo apt install git python3 python3-pyside6.qtwidgets python3-yaml lutris \
+  wine wine64 wine32:i386 winetricks libglib2.0-bin util-linux udisks2 eject psmisc && \
+git clone https://github.com/kostowski71/GameBoxInstaller.git && \
+cd GameBoxInstaller && bash install.sh
+```
+
+**Ubuntu 24.04 LTS i starsze:** standardowe repozytoria tych wydań nie zawierają wymaganych pakietów PySide6. Powyższa instrukcja nie jest dla nich przeznaczona; ich obsługa wymaga osobnego rozwiązania i testów.
+
+### Proton / UMU (opcjonalnie)
+
+Do bezpośredniego uruchamiania instalatorów i narzędzi z Protonem GameBox potrzebuje polecenia `umu-run` dostępnego w PATH. Sprawdź je poleceniem `command -v umu-run`. Nie jest ono konieczne przy korzystaniu wyłącznie ze zwykłego Wine.
+
+Na Fedorze/Nobarze, jeśli pakiet jest dostępny w skonfigurowanych repozytoriach, zainstaluj go poleceniem `sudo dnf install umu-launcher`. W przeciwnym razie (również na Ubuntu) skorzystaj z [oficjalnej instrukcji UMU](https://github.com/Open-Wine-Components/umu-launcher#readme) lub odpowiedniego pakietu RPM/DEB dla swojej dystrybucji z [UMU Releases](https://github.com/Open-Wine-Components/umu-launcher/releases). Nie instaluj pakietu przeznaczonego dla innej wersji systemu. Własny runtime Lutris nie zawsze udostępnia `umu-run` w PATH.
+
+Wymagane sterowniki GPU oraz biblioteki Vulkan/OpenGL (także 32-bitowe, zależnie od gry i runnera) należy dobrać do sprzętu. Instrukcje: [Lutris – instalacja sterowników](https://github.com/lutris/docs/blob/master/InstallingDrivers.md).
+
+### Inne dystrybucje lub istniejąca instalacja zależności
 
 ```bash
 git clone https://github.com/kostowski71/GameBoxInstaller.git && cd GameBoxInstaller && bash install.sh
@@ -52,7 +90,7 @@ git clone https://github.com/kostowski71/GameBoxInstaller.git && cd GameBoxInsta
 
 Alternatywnie pobierz archiwum z [Releases](https://github.com/kostowski71/GameBoxInstaller/releases), rozpakuj je i wykonaj `bash install.sh` w jego katalogu.
 
-Instalator sprawdza zależności i proponuje doinstalowanie brakujących pakietów. **Nie uruchamiaj całego skryptu przez sudo.** Obsługiwane rodziny menedżerów pakietów: Fedora/Nobara (`dnf`), Debian/Ubuntu/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`), openSUSE (`zypper`). Dostępność pakietów i działanie GUI zależą od wersji systemu. Na Archu unikaj częściowych aktualizacji. Wine, UMU, Winetricks i narzędzia nośników mogą być potrzebne do konkretnych funkcji; instalator informuje o ich braku.
+Instalator sprawdza zależności i proponuje doinstalowanie brakujących pakietów. Rozpoznaje również Debian/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`) i openSUSE (`zypper`). Na Archu unikaj częściowych aktualizacji. **Nie uruchamiaj całego skryptu przez sudo.** Nazwy pakietów zweryfikowano w dokumentacji dystrybucji; pełna instalacja na czystej Fedorze i Ubuntu nie została jeszcze przetestowana. GameBox był dotychczas testowany głównie na Nobarze.
 
 Uruchom GameBox Installer z menu aplikacji lub terminala:
 

@@ -5,7 +5,7 @@
   <p><a href="README.en.md">English</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Wydania</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Zgłoś problem</a></p>
 </div>
 
-> **Wersja rozwojowa 0.8.4.1.** Projekt niezależny od Lutris. Testowany głównie na Nobara Linux z KDE; zgodność z innymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
+> **Wersja rozwojowa 0.8.4.2.** Projekt niezależny od Lutris. Testowany głównie na Nobara Linux z KDE; zgodność z innymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
 
 ## Czym jest GameBox?
 
@@ -24,6 +24,21 @@ GameBox Installer to graficzne narzędzie, które ułatwia instalowanie lokalnyc
 **Wine i Proton:** pobieranie i usuwanie runnerów, profile zgodności, DXVK, VKD3D, ESYNC/FSYNC, zmienne środowiskowe, Winetricks i narzędzia Wine.
 
 **Interfejs:** polski i angielski, zwijane menu boczne, domyślne ustawienia instalacji oraz dziennik operacji.
+
+## Zrzuty ekranu
+
+![Kreator dodawania gry](docs/screenshots/add-game.png)
+
+<details>
+<summary>Winetricks i zarządzanie grami</summary>
+
+![Biblioteki Winetricks](docs/screenshots/winetricks.png)
+
+![Menedżer gier](docs/screenshots/my-games.png)
+
+</details>
+
+*Zrzuty z wersji 0.8.4, z zanonimizowanymi ścieżkami. W aktualnej wersji ustawienia Wine i rejestr Windows są w Moje gry; panel narzędzi zaawansowanych w Winetricks został usunięty.*
 
 ## Instalacja
 

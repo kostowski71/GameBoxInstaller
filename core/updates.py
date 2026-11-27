@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
 from urllib.error import HTTPError
 
-VERSION = '0.8.4.1'
+VERSION = '0.8.4.2'
 OFFICIAL_REPOSITORY = 'kostowski71/GameBoxInstaller'
 MAX_PACKAGE = 64 * 1024 * 1024
 MAX_JSON = 2 * 1024 * 1024

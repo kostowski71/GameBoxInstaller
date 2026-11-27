@@ -23,7 +23,7 @@ class GamesPage(QWidget):
         self.tree=QTreeWidget(); self.tree.setRootIsDecorated(False); self.tree.setAlternatingRowColors(True); self.tree.setHeaderLabels([t('Gra'),t('Wine / runner'),t('Stan')]); self.tree.setColumnWidth(0,250); self.tree.setColumnWidth(1,200); lay.addWidget(self.tree,2)
         self.detail=QPlainTextEdit(); self.detail.setReadOnly(True); self.detail.setMaximumHeight(165); lay.addWidget(self.detail)
         self.buttons={}; grid=QGridLayout(); lay.addLayout(grid)
-        for i,(key,label,action) in enumerate([('play',t('Uruchom grę'),self.play),('folder',t('Otwórz folder gry'),lambda:self.open_folder(False)),('prefix',t('Otwórz środowisko Wine'),lambda:self.open_folder(True)),('size',t('Oblicz zajęte miejsce'),self.size),('addon',t('Zainstaluj dodatek…'),self.open_addon),('add_shared',t('Dodaj kafelek z istniejącego środowiska…'),self.add_shared),('compat',t('Ustawienia zgodności…'),self.edit_profile),('backup',t('Kopia środowiska…'),self.backup),('export',t('Eksport konfiguracji…'),self.export),('uninstall',t('Odinstaluj / usuń…'),self.uninstall),('move',t('Przenieś pliki gry…'),self.move_game),('old_copy',t('Usuń starą kopię gry…'),self.old_copy),('move_prefix',t('Przenieś środowisko Wine…'),self.move_prefix),('old_prefix',t('Usuń starą kopię prefiksu…'),self.old_prefix)]):
+        for i,(key,label,action) in enumerate([('play',t('Uruchom grę'),self.play),('folder',t('Otwórz folder gry'),lambda:self.open_folder(False)),('prefix',t('Otwórz środowisko Wine'),lambda:self.open_folder(True)),('size',t('Oblicz zajęte miejsce'),self.size),('addon',t('Zainstaluj dodatek…'),self.open_addon),('add_shared',t('Dodaj kafelek z istniejącego środowiska…'),self.add_shared),('compat',t('Ustawienia zgodności…'),self.edit_profile),('backup',t('Kopia środowiska…'),self.backup),('export',t('Eksport konfiguracji…'),self.export),('uninstall',t('Odinstaluj / usuń…'),self.uninstall),('move',t('Przenieś pliki gry…'),self.move_game),('old_copy',t('Usuń starą kopię gry…'),self.old_copy),('move_prefix',t('Przenieś środowisko Wine…'),self.move_prefix),('old_prefix',t('Usuń starą kopię prefiksu…'),self.old_prefix),('winecfg',t('Ustawienia Wine'),lambda:self.open_wine_tool('winecfg')),('regedit',t('Rejestr Windows'),lambda:self.open_wine_tool('regedit'))]):
             b=QPushButton(label); b.clicked.connect(action); grid.addWidget(b,i//3,i%3); self.buttons[key]=b
         row=QHBoxLayout(); self.restore_button=QPushButton(t('Odzyskaj prefiks z kopii…')); self.restore_button.clicked.connect(self.restore); row.addWidget(self.restore_button)
         self.orphan_button=QPushButton(t('Niepowiązane katalogi…')); self.orphan_button.clicked.connect(self.show_orphans); row.addWidget(self.orphan_button); lay.addLayout(row)
@@ -97,9 +97,14 @@ class GamesPage(QWidget):
             if e['error']: text.append(t('Uwaga: ')+e['error'])
             self.detail.setPlainText('\n'.join(text))
         else: self.detail.setPlainText(t('Wybierz grę z listy.'))
-        flags={'play':valid,'folder':valid and bool(e['exe'] or e['directory']),'prefix':wine,'size':valid,'addon':wine,'add_shared':wine and bool(e['config']) and not e['error'],'compat':wine and bool(e['config']) and not e['error'],'backup':wine and bool(e['config']),'export':bool(e and e['config']),'uninstall':valid,'move':wine and not e['shared'] and bool(e['config']),'old_copy':wine and not e['shared'] and bool(e['config']),'move_prefix':wine and not e['shared'] and bool(e['identity'] and e['config']),'old_prefix':wine and not e['shared'] and bool(e['identity'] and e['config'])}
+        flags={'play':valid,'folder':valid and bool(e['exe'] or e['directory']),'prefix':wine,'winecfg':wine and not e['error'],'regedit':wine and not e['error'],'size':valid,'addon':wine,'add_shared':wine and bool(e['config']) and not e['error'],'compat':wine and bool(e['config']) and not e['error'],'backup':wine and bool(e['config']),'export':bool(e and e['config']),'uninstall':valid,'move':wine and not e['shared'] and bool(e['config']),'old_copy':wine and not e['shared'] and bool(e['config']),'move_prefix':wine and not e['shared'] and bool(e['identity'] and e['config']),'old_prefix':wine and not e['shared'] and bool(e['identity'] and e['config'])}
         for key,b in self.buttons.items(): b.setEnabled(not busy and flags[key])
         for widget in (self.refresh,self.search,self.only,self.tree,self.restore_button,self.orphan_button): widget.setEnabled(not busy)
+    def open_wine_tool(self, tool):
+        e=self.entry()
+        if not e or self.busy(): return
+        self.owner.run_tool(tool, selected_entry=e)
+
     def play(self):
         e=self.entry()
         if e and e['installed']:

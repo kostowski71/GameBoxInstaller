@@ -27,7 +27,7 @@ def runner_http(url):
     p = urlsplit(url)
     if p.scheme != 'https' or p.hostname not in ('api.github.com','github.com'):
         raise ValueError(t('Nieoczekiwany adres źródła runnera.'))
-    return urlopen(Request(url, headers={'User-Agent':'GameBoxInstaller/0.8.4.1','Accept':'application/vnd.github+json' if p.hostname=='api.github.com' else '*/*'}), timeout=35)
+    return urlopen(Request(url, headers={'User-Agent':'GameBoxInstaller/0.8.4.2','Accept':'application/vnd.github+json' if p.hostname=='api.github.com' else '*/*'}), timeout=35)
 
 
 def runner_asset_url(asset, repo):

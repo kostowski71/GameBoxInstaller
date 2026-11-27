@@ -25,7 +25,7 @@ from ui.qt import QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFor
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('GameBox Installer — v0.8.4.1')
+        self.setWindowTitle('GameBox Installer — v0.8.4.2')
         self.resize(1080, 790)
         self.settings = QSettings('LocalTools', 'GameBoxInstaller')
         try: library_default()
@@ -42,7 +42,7 @@ class Window(QWidget):
         self.process.finished.connect(self.finished)
         self.process.errorOccurred.connect(self.process_error)
         outer = QVBoxLayout(self)
-        header = QLabel('GameBox Installer  ·  v0.8.4.1'); header.setStyleSheet('font-size: 23px; font-weight: 700; padding: 6px;')
+        header = QLabel('GameBox Installer  ·  v0.8.4.2'); header.setStyleSheet('font-size: 23px; font-weight: 700; padding: 6px;')
         header_row=QHBoxLayout(); header_row.addWidget(header,1); self.runner_manager_button=QPushButton(t('Wersje Wine / Proton…')); self.runner_manager_button.clicked.connect(lambda: self.open_runner_manager()); header_row.addWidget(self.runner_manager_button); self.storage_button=QPushButton(t('Biblioteki gier…')); self.storage_button.clicked.connect(self.open_storage_manager); header_row.addWidget(self.storage_button); self.app_settings_button=QPushButton(t('Ustawienia…')); self.app_settings_button.clicked.connect(self.open_app_settings); header_row.addWidget(self.app_settings_button); outer.addLayout(header_row)
         body = QHBoxLayout(); outer.addLayout(body, 1)
         self.build_sidebar(body)
@@ -85,7 +85,7 @@ class Window(QWidget):
         self.disc_process=QProcess(self); self.disc_process.finished.connect(self.disc_finished); self.disc_process.errorOccurred.connect(lambda e: self.disc_failed())
         self.disc_context=None; self.disc_retry=0; self.disc_dialog=False
         self.disc_watchdog=QTimer(self); self.disc_watchdog.setSingleShot(True); self.disc_watchdog.timeout.connect(self.disc_timeout)
-        self.write(t('v0.8.4.1: Biblioteki gier i zarządzanie środowiskami Wine.'))
+        self.write(t('v0.8.4.2: Biblioteki gier i zarządzanie środowiskami Wine.'))
         self.update_controls()
 
     def build_sidebar(self, body):
@@ -1358,10 +1358,6 @@ class Window(QWidget):
         self.tool_table.itemChanged.connect(self.tool_selection_changed)
         self.tool_notes = QLabel(t('„Brak wpisu” nie oznacza, że biblioteki brakuje. Wine i Proton mają własne komponenty. Instaluj tylko to, czego wymaga gra.')); self.tool_notes.setWordWrap(True); lay.addWidget(self.tool_notes)
         self.tool_install = QPushButton(t('Zainstaluj zaznaczone')); self.tool_install.setMinimumHeight(40); self.tool_install.clicked.connect(self.install_tools); lay.addWidget(self.tool_install)
-        technical=QGroupBox(t('Narzędzia zaawansowane')); technical.hide(); row = QHBoxLayout(technical); self.tool_buttons = []
-        for label, action in [(t('Ustawienia Wine'), lambda: self.run_tool('winecfg')), (t('Rejestr Windows'), lambda: self.run_tool('regedit')), (t('Folder środowiska'), self.open_tool_prefix), (t('Podłącz płytę D:…'), self.tool_map_disc)]:
-            b = QPushButton(label); b.clicked.connect(action); row.addWidget(b); self.tool_buttons.append(b)
-        toggle=QPushButton(t('Pokaż narzędzia zaawansowane')); toggle.setCheckable(True); toggle.toggled.connect(technical.setVisible); toggle.toggled.connect(lambda v: toggle.setText(t('Ukryj narzędzia zaawansowane') if v else t('Pokaż narzędzia zaawansowane'))); lay.addWidget(toggle); lay.addWidget(technical)
         self.tool_rows = []
         self.tool_catalog = {}
         for category, verb, desc in COMPONENTS:
@@ -1433,7 +1429,6 @@ class Window(QWidget):
         valid = bool(self.tool_games.currentData() and not self.tool_games.currentData().get('error'))
         count = sum(item.checkState(0) == Qt.CheckState.Checked for _, _, _, item in self.tool_rows)
         self.tool_install.setText(tf('Zainstaluj zaznaczone ({1})', {1: f'{count}'})); self.tool_install.setEnabled(valid and count > 0)
-        for button in self.tool_buttons: button.setEnabled(valid)
 
     def install_tools(self):
         verbs = [verb for _, verb, _, item in self.tool_rows if item.checkState(0) == Qt.CheckState.Checked]
@@ -1442,43 +1437,32 @@ class Window(QWidget):
             QMessageBox.warning(self, t('Wersje .NET'), t('Instaluj jedną wersję .NET naraz, tylko jeśli wymaga jej gra.')); return
         self.run_tool('winetricks', verbs)
 
-    def open_tool_prefix(self):
-        game = self.tool_games.currentData() or {}
-        if game and not game.get('error'):
-            QProcess.startDetached('xdg-open', [game['prefix']])
-
-    def tool_map_disc(self):
-        if self.operation or self.pending: return
-        game = self.tool_games.currentData() or {}
-        if not game or game.get('error'): return
+    def run_tool(self, tool, args=None, cwd=None, selected_entry=None):
+        if self.operation or self.pending or self.selecting_exe or self.games_page.busy(): return
+        args = args or []
         try:
-            if lutris_running() or active_prefix(game['prefix']): raise ValueError(t('Zamknij Lutris i gry korzystające z tego prefiksu.'))
-            root = self.media_dialog()
-            if not root: return
-            if QMessageBox.question(self, t('Przypisz D:'), tf('Gra: {1}\nPrefiks: {3}\nNośnik: {5}\n\nZmieniamy mapowanie D: i typ napędu w rejestrze. Inne gry współdzielące prefiks także zobaczą ten napęd. Kontynuować?', {1: f"{game['name']}", 3: f"{game['prefix']}", 5: f'{root}'})) != QMessageBox.StandardButton.Yes: return
-            latest = next((g for g in self.read_library() if g['id'] == game['id']), None)
-            if latest != game or lutris_running() or active_prefix(game['prefix']): raise ValueError(t('Konfiguracja się zmieniła lub prefiks jest używany. Odśwież gry.'))
-            command, env = tool_command(game, 'reg', ['add', r'HKLM\Software\Wine\Drives', '/v','d:', '/t','REG_SZ','/d','cdrom','/f'])
-            map_disc(game['prefix'], root)
-            self.tool_job = {'tool':'map_disc', 'verbs':[], 'prefix':game['prefix']}
-            self.write(t('Przypisano D: ') + str(root)); self.launch('tool', command, env, game['prefix'])
-        except Exception as e: QMessageBox.warning(self, t('Przypisanie D:'), str(e))
-
-    def run_tool(self, tool, args=None, cwd=None):
-        if self.operation or self.pending: return
-        game = self.tool_games.currentData() or {}; args = args or []
-        if not game or game.get('error'): return
-        try:
+            if selected_entry is not None:
+                if tool not in ('winecfg', 'regedit') or not selected_entry.get('installed') or selected_entry.get('runner_type') != 'wine' or selected_entry.get('prefix_state') != 'OK' or selected_entry.get('error'):
+                    raise ValueError(t('Wybierz grę z prawidłowym środowiskiem Wine.'))
+                game = next((g for g in self.read_library() if str(g['id']) == str(selected_entry['id'])), None)
+                if not game or game.get('error') or any(game.get(k) != selected_entry.get(k) for k in ('prefix', 'version')):
+                    raise ValueError(t('Konfiguracja gry zmieniła się. Odśwież listę w Moje gry.'))
+            else:
+                game = self.tool_games.currentData() or {}
+                if not game or game.get('error'): return
             if lutris_running(): raise ValueError(t('Zamknij Lutris całkowicie i zakończ wszystkie gry przed zmianą prefiksu.'))
             if active_prefix(game['prefix']): raise ValueError(t('Prefiks jest używany przez inny proces. Zakończ grę / launcher i spróbuj ponownie.'))
             current = self.read_library()
-            latest = next((g for g in current if g['id'] == game['id']), None)
+            latest = next((g for g in current if str(g['id']) == str(game['id'])), None)
             if not latest or latest.get('error') or any(latest.get(k) != game.get(k) for k in ('prefix', 'version', 'arch', 'runner')):
-                raise ValueError(t('Konfiguracja gry zmieniła się. Kliknij Odśwież gry i sprawdź prefiks oraz runner.'))
+                raise ValueError(t('Konfiguracja gry zmieniła się. Odśwież listę w Moje gry.') if selected_entry is not None else t('Konfiguracja gry zmieniła się. Kliknij Odśwież gry i sprawdź prefiks oraz runner.'))
             command, env = tool_command(game, tool, args)
             detail = tf('Gra: {1}\nPrefiks: {3}\nRunner: {5}\nNarzędzie: {7}\nArgumenty: {9}\n\nOperacja może zmienić biblioteki i rejestr prefiksu. Zamknij gry korzystające z niego. Nie wykonujemy automatycznej kopii prefiksu. Kontynuować?', {1: f"{game['name']}", 3: f"{game['prefix']}", 5: f"{game['version']}", 7: f'{tool}', 9: f"{' '.join(args)}"})
             if QMessageBox.question(self, t('Potwierdź operację'), detail) != QMessageBox.StandardButton.Yes: return
             if lutris_running() or active_prefix(game['prefix']): raise ValueError(t('Lutris lub prefiks został ponownie uruchomiony. Zamknij go i spróbuj ponownie.'))
+            latest = next((g for g in self.read_library() if str(g['id']) == str(game['id'])), None)
+            if not latest or latest.get('error') or any(latest.get(k) != game.get(k) for k in ('prefix', 'version', 'arch', 'runner')):
+                raise ValueError(t('Konfiguracja gry zmieniła się. Odśwież listę w Moje gry.') if selected_entry is not None else t('Konfiguracja gry zmieniła się. Kliknij Odśwież gry i sprawdź prefiks oraz runner.'))
             self.tool_job = {'tool': tool, 'verbs': args if tool == 'winetricks' else [], 'prefix': game['prefix'], 'installer':tool=='msiexec' or Path(tool).suffix.lower()=='.exe'}
             self.write('\n' + detail); self.launch('tool', command, env, cwd or game['prefix'])
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e: QMessageBox.warning(self, t('Nie można uruchomić'), str(e))

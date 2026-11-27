@@ -5,7 +5,7 @@
   <p><a href="README.en.md">English</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Wydania</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Zgłoś problem</a></p>
 </div>
 
-> **Wersja rozwojowa 0.8.5.3.** Projekt niezależny od Lutris. Testowany głównie na Nobara Linux z KDE; zgodność z innymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
+> **Wersja rozwojowa 0.8.5.3.** Projekt niezależny od Lutris. Testowany na Nobara Linux (KDE) oraz Ubuntu 26.04.1 LTS (GNOME, VMware). Zgodność z pozostałymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
 
 ## Czym jest GameBox?
 
@@ -93,7 +93,7 @@ git clone https://github.com/kostowski71/GameBoxInstaller.git && cd GameBoxInsta
 
 Alternatywnie pobierz archiwum z [Releases](https://github.com/kostowski71/GameBoxInstaller/releases), rozpakuj je i wykonaj `bash install.sh` w jego katalogu.
 
-Instalator sprawdza zależności i proponuje doinstalowanie brakujących pakietów. Rozpoznaje również Debian/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`) i openSUSE (`zypper`). Na Archu unikaj częściowych aktualizacji. **Nie uruchamiaj całego skryptu przez sudo.** Nazwy pakietów zweryfikowano w dokumentacji dystrybucji; pełna instalacja na czystej Fedorze i Ubuntu nie została jeszcze przetestowana. GameBox był dotychczas testowany głównie na Nobarze.
+Instalator sprawdza zależności i proponuje doinstalowanie brakujących pakietów. Rozpoznaje również Debian/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`) i openSUSE (`zypper`). Na Archu unikaj częściowych aktualizacji. **Nie uruchamiaj całego skryptu przez sudo.** Nazwy pakietów zweryfikowano w dokumentacji dystrybucji; instalator oraz podstawowe funkcje sprawdzono na Nobarze i Ubuntu 26.04.1 LTS (VMware), w tym instalację Torchlight z płyty, Winetricks oraz Winecfg i Regedit. Pełne polecenie instalacyjne z README na czystym Ubuntu, osobne ścieżki instalacji EXE/MSI i ISO oraz czysta Fedora wymagają jeszcze niezależnych testów.
 
 Uruchom GameBox Installer z menu aplikacji lub terminala:
 
@@ -111,6 +111,62 @@ Jeśli `~/.local/bin` jest w PATH, wystarczy `gamebox-installer`.
 4. Uruchamiaj grę z Lutris; w GameBox zarządzaj plikami, dodatkami i bibliotekami Winetricks.
 
 Biblioteki można dodawać w **Biblioteki gier…**. Pliki gier mogą znajdować się na NTFS, ale zarządzane prefiksy Wine wymagają odpowiedniego linuksowego systemu plików (np. Btrfs lub ext4). Przed usunięciem starej kopii sprawdź działanie gry i zapisy.
+
+## Dyski NTFS współdzielone z Windows (dual boot)
+
+GameBox może przechowywać pliki gier na istniejącej partycji NTFS bez jej formatowania. **Prefiksy Wine/Proton, w tym `drive_c`, rejestr i dowiązania, trzymaj na Btrfs, ext4 lub innym obsługiwanym linuksowym systemie plików.** Nie każdy instalator lub gra będzie poprawnie działać na NTFS; w razie problemów użyj biblioteki linuksowej.
+
+Przykładowy układ: `/mnt/games/GAMES` dla plików gier na NTFS oraz osobny katalog prefiksów na linuksowym dysku (np. domyślny katalog GameBox w `~/Games`).
+
+### Montowanie dysku na stałe (Ubuntu / Fedora / Nobara)
+
+1. Jeżeli dysk jest używany w Windows, wyłącz szybkie uruchamianie (Fast Startup) oraz nie pozostawiaj Windows w hibernacji. Opcjonalnie w terminalu administratora Windows wykonaj `powercfg /h off` (wyłącza także hibernację), a następnie całkowicie zamknij Windows. Zrób kopię ważnych danych.
+2. W Linuksie sprawdź UUID właściwej partycji NTFS oraz identyfikatory swojego użytkownika:
+
+   ```bash
+   lsblk -f
+   id -u
+   id -g
+   ```
+
+   Zamknij gry, Lutris i GameBox; jeżeli partycja jest już zamontowana przez menedżer plików, odmontuj ją przed zmianą punktu montowania. Upewnij się, że wybierasz partycję danych, nie partycję EFI lub odzyskiwania.
+3. Utwórz pusty punkt montowania i kopię konfiguracji, a następnie otwórz `/etc/fstab`:
+
+   ```bash
+   sudo mkdir -p /mnt/games
+   sudo cp -a /etc/fstab "/etc/fstab.gamebox-backup-$(date +%Y%m%d-%H%M%S)"
+   sudo nano /etc/fstab
+   ```
+
+   Dodaj poniższy wpis (lub zmień istniejący wpis tej samej partycji; nie dodawaj duplikatu):
+
+   ```fstab
+   UUID=TWOJ_UUID /mnt/games ntfs3 rw,exec,uid=1000,gid=1000,umask=022,windows_names,nofail 0 0
+   ```
+
+   Zastąp `TWOJ_UUID` rzeczywistym UUID, a `1000` wartościami z `id -u` i `id -g`. `uid`/`gid` przypisują pliki użytkownikowi, `umask=022` pozwala mu na zapis, `windows_names` zapobiega tworzeniu nazw niedozwolonych w Windows, a `nofail` pozwala systemowi wystartować bez dysku. Jeśli `ntfs3` nie jest dostępny, alternatywą jest `ntfs-3g` (pakiet `sudo apt install ntfs-3g` na Ubuntu lub `sudo dnf install ntfs-3g` na Fedorze/Nobarze); wtedy zmień typ systemu plików we wpisie na `ntfs-3g`.
+4. Zweryfikuj konfigurację i zamontuj **tylko ten dysk**:
+
+   ```bash
+   sudo findmnt --verify --verbose
+   sudo systemctl daemon-reload
+   sudo mount /mnt/games
+   findmnt --mountpoint /mnt/games -o TARGET,SOURCE,FSTYPE,OPTIONS
+   ```
+
+   Jeśli weryfikacja lub montowanie zgłosi błąd, popraw konfigurację przed restartem. Nie wymuszaj montowania (`force`) ani zapisu na partycji zahibernowanej lub uszkodzonej. Uruchom Windows, sprawdź dysk w razie potrzeby i zamknij system prawidłowo. Jeśli trzeba, przywróć kopię `/etc/fstab`.
+5. Dopiero po potwierdzeniu, że dysk jest zamontowany w trybie `rw`, wykonaj jako zwykły użytkownik:
+
+   ```bash
+   mkdir -p /mnt/games/GAMES
+   test -w /mnt/games/GAMES && echo "OK: zapis dostępny"
+   ```
+
+   W GameBox otwórz **Biblioteki gier…**, dodaj `/mnt/games/GAMES` (lub istniejący osobny folder gier na dysku) i nadaj mu nazwę. Nie wybieraj całego punktu montowania. Folder musi należeć do bieżącego użytkownika i pozwalać na zapis. Nie uruchamiaj GameBox przez `sudo`.
+
+GameBox zapamiętuje punkt montowania, typ systemu plików i UUID (lub źródło, gdy UUID jest niedostępny). Jeśli zmienisz ścieżkę lub sterownik NTFS, biblioteka może zostać oznaczona jako niedostępna. Sprawdź montowanie i ponownie skonfiguruj bibliotekę w razie potrzeby; nie usuwaj plików gier. Nie instaluj gier do katalogu montowania, gdy dysk jest odłączony.
+
+Źródła: [dokumentacja NTFS3 w jądrze Linux](https://www.kernel.org/doc/html/latest/filesystems/ntfs3.html), [podręcznik ntfs-3g](https://manpages.ubuntu.com/manpages/resolute/man8/ntfs-3g.8.html).
 
 ## Rozwiązywanie problemów
 

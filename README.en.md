@@ -5,7 +5,7 @@
   <p><a href="README.md">Polski</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Releases</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Report an issue</a></p>
 </div>
 
-> **Development version 0.8.5.3.** Independent of the Lutris project. Primarily tested on Nobara Linux with KDE; other distributions need further testing. The repository and releases may not yet be publicly available.
+> **Development version 0.8.5.3.** Independent of the Lutris project. Tested on Nobara Linux (KDE) and Ubuntu 26.04.1 LTS (GNOME, VMware). Other distributions need further testing. The repository and releases may not yet be publicly available.
 
 ## What is GameBox?
 
@@ -93,7 +93,7 @@ git clone https://github.com/kostowski71/GameBoxInstaller.git && cd GameBoxInsta
 
 Alternatively, extract the ZIP from [Releases](https://github.com/kostowski71/GameBoxInstaller/releases) and run `bash install.sh` in its directory.
 
-The installer checks dependencies and offers to install missing packages. It also recognizes Debian/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`) and openSUSE (`zypper`). Avoid partial upgrades on Arch. **Do not run the entire script with sudo.** Package names were checked against distribution documentation; a complete installation on clean Fedora and Ubuntu systems has not yet been tested. GameBox has primarily been tested on Nobara.
+The installer checks dependencies and offers to install missing packages. It also recognizes Debian/Mint (`apt`), Arch/CachyOS/Manjaro (`pacman`) and openSUSE (`zypper`). Avoid partial upgrades on Arch. **Do not run the entire script with sudo.** Package names were checked against distribution documentation; the installer and core functions have been tested on Nobara and Ubuntu 26.04.1 LTS (VMware), including Torchlight disc installation, Winetricks, Winecfg and Regedit. The full README installation command on clean Ubuntu, separate EXE/MSI and ISO installation paths, and clean Fedora still need independent testing.
 
 Launch from the desktop menu or run:
 
@@ -111,6 +111,62 @@ If `~/.local/bin` is on PATH, simply run `gamebox-installer`.
 4. Launch the game from Lutris; manage files, add-ons and Winetricks components in GameBox.
 
 Add more storage locations with **Game libraries…**. Game files can reside on NTFS, but managed Wine prefixes require an appropriate Linux filesystem such as Btrfs or ext4. Test the game and saves before removing old copies.
+
+## NTFS drives shared with Windows (dual boot)
+
+GameBox can store game files on an existing NTFS partition without formatting it. **Keep Wine/Proton prefixes, including `drive_c`, registry and symbolic links, on Btrfs, ext4 or another supported Linux filesystem.** Not every installer or game will work correctly on NTFS; use a Linux filesystem library if you encounter issues.
+
+Example layout: `/mnt/games/GAMES` for game files on NTFS and a separate prefix directory on a Linux drive (such as GameBox's default directory under `~/Games`).
+
+### Persistent mount (Ubuntu / Fedora / Nobara)
+
+1. If the drive is also used in Windows, disable Fast Startup and do not leave Windows hibernated. Optionally run `powercfg /h off` in an elevated Windows terminal (this also disables hibernation), then shut Windows down completely. Back up important data.
+2. In Linux, identify the correct NTFS partition's UUID and your user and group IDs:
+
+   ```bash
+   lsblk -f
+   id -u
+   id -g
+   ```
+
+   Close games, Lutris and GameBox. If the partition is already mounted by the file manager, unmount it before changing its mount point. Select the data partition, not an EFI or recovery partition.
+3. Create an empty mount point and back up the configuration, then edit `/etc/fstab`:
+
+   ```bash
+   sudo mkdir -p /mnt/games
+   sudo cp -a /etc/fstab "/etc/fstab.gamebox-backup-$(date +%Y%m%d-%H%M%S)"
+   sudo nano /etc/fstab
+   ```
+
+   Add the following entry (or edit the existing entry for the same partition; do not duplicate it):
+
+   ```fstab
+   UUID=YOUR_UUID /mnt/games ntfs3 rw,exec,uid=1000,gid=1000,umask=022,windows_names,nofail 0 0
+   ```
+
+   Replace `YOUR_UUID` with the real UUID and `1000` with your actual `id -u` and `id -g` values. `uid`/`gid` assign ownership, `umask=022` allows the owner to write, `windows_names` prevents names invalid in Windows, and `nofail` permits booting without the drive. If `ntfs3` is unavailable, `ntfs-3g` is an alternative (install with `sudo apt install ntfs-3g` on Ubuntu or `sudo dnf install ntfs-3g` on Fedora/Nobara); change the filesystem type in the entry to `ntfs-3g`.
+4. Validate the configuration and mount **only this drive**:
+
+   ```bash
+   sudo findmnt --verify --verbose
+   sudo systemctl daemon-reload
+   sudo mount /mnt/games
+   findmnt --mountpoint /mnt/games -o TARGET,SOURCE,FSTYPE,OPTIONS
+   ```
+
+   If validation or mounting fails, fix the configuration before rebooting. Do not force-mount (`force`) or write to a hibernated or damaged partition. Boot Windows, check the disk if necessary and shut down properly. Restore the `/etc/fstab` backup if needed.
+5. Only after confirming the drive is mounted read-write (`rw`), run as your regular user:
+
+   ```bash
+   mkdir -p /mnt/games/GAMES
+   test -w /mnt/games/GAMES && echo "OK: writable"
+   ```
+
+   Open **Game libraries…** in GameBox, add `/mnt/games/GAMES` (or an existing dedicated games folder on the drive) and name it. Do not select the entire mount point. The folder must be owned by the current user and writable. Do not run GameBox with `sudo`.
+
+GameBox records the mount point, filesystem type and UUID (or source if no UUID is available). Changing the path or NTFS driver may mark the library as unavailable. Verify the mount and reconfigure the library if necessary; do not delete game files. Never install games into the mount directory while the drive is disconnected.
+
+References: [Linux kernel NTFS3 documentation](https://www.kernel.org/doc/html/latest/filesystems/ntfs3.html), [ntfs-3g manual](https://manpages.ubuntu.com/manpages/resolute/man8/ntfs-3g.8.html).
 
 ## Troubleshooting
 

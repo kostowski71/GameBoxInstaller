@@ -8,10 +8,10 @@ import sys
 import shutil
 import tempfile
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
+from urllib.request import Request, HTTPRedirectHandler, build_opener
 from urllib.error import HTTPError
 
-VERSION = '0.8.6'
+VERSION = '0.8.7'
 OFFICIAL_REPOSITORY = 'kostowski71/GameBoxInstaller'
 MAX_PACKAGE = 64 * 1024 * 1024
 MAX_JSON = 2 * 1024 * 1024
@@ -134,9 +134,11 @@ def main():
         if action == 'check' and not args:
             result = check(repo)
         elif action == 'download' and len(args) == 2:
-            result = download(repo, *args)
+            from core.worker_limits import install_worker_limits
+            with install_worker_limits(900): result = download(repo, *args)
         elif action == 'prepare' and repo == OFFICIAL_REPOSITORY and len(args) == 1:
-            result = prepare(args[0])
+            from core.worker_limits import install_worker_limits
+            with install_worker_limits(900): result = prepare(args[0])
         else:
             raise ValueError('Invalid update worker arguments.')
         print(json.dumps({'ok': True, 'result': result}, ensure_ascii=True))

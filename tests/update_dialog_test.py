@@ -60,9 +60,11 @@ class DialogTests(unittest.TestCase):
         d.finished(1); self.assertIn('HTTP 404',d.status.setText.call_args.args[0]); self.assertIsNone(d.action)
     def test_close_during_timeout(self):
         d=self.d; d.check_timeout(); d.reject(); d.finished(9); self.assertTrue(d.rejected)
-    def test_download_not_subject_to_check_timeout(self):
-        d=self.d; d.finished(1); d.check_timer.start.reset_mock(); d.proc.kill.reset_mock(); d.start('download','example/repo','v0.8.6','/tmp/test.zip')
-        d.check_timer.start.assert_not_called(); d.check_timeout(); d.reject(); d.proc.kill.assert_not_called(); self.assertEqual(d.action,'download')
+    def test_download_cancel_and_deadline(self):
+        d=self.d; d.finished(1); d.check_timer.start.reset_mock(); d.proc.kill.reset_mock(); d.start('download','example/repo','v0.8.7','/tmp/test.zip')
+        d.check_timer.start.assert_called_once_with(900000)
+        d.reject(); d.proc.terminate.assert_called_once(); d.proc.kill.assert_not_called()
+        d.check_timeout(); d.proc.kill.assert_called_once(); d.finished(9); self.assertTrue(d.rejected)
     def test_network_timeout(self):
         with patch.object(updates,'request',return_value=Mock(__enter__=Mock(return_value=Mock(read=Mock(return_value=b'{"tag_name":"v0.8.6"}'))),__exit__=Mock(return_value=False))) as request:
             updates.check(updates.OFFICIAL_REPOSITORY)

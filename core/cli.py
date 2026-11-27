@@ -69,8 +69,11 @@ def run_worker():
     if len(sys.argv)==5 and sys.argv[1]=='--runner-worker':
         try:
             action,kind,tag=sys.argv[2:]
-            if action=='list': runner_event(entries=runner_catalog(kind,tag),status=t('Lista pobrana.'),percent=100)
-            elif action=='install': runner_install(kind,tag)
+            if action in ('list','install'):
+                from core.worker_limits import install_worker_limits
+                with install_worker_limits(30 if action=='list' else 7200):
+                    if action=='list': runner_event(entries=runner_catalog(kind,tag),status=t('Lista pobrana.'),percent=100)
+                    else: runner_install(kind,tag)
             elif action=='remove': runner_remove(tag)
             else: raise ValueError(t('Nieznana operacja.'))
         except Exception as e:

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import time
 from pathlib import Path
-from core.games import manager_inventory
+from core.games import manager_inventory, move_rename
 from core.install_session import prefix_has_mounts
 from core.lutris import lutris_running
 from core.paths import natural
@@ -22,12 +22,13 @@ def runner_event(**data):
 
 
 def runner_http(url):
-    from urllib.request import Request, urlopen
+    from urllib.request import Request, build_opener
+    from core.updates import GitHubRedirect, VERSION
     from urllib.parse import urlsplit
     p = urlsplit(url)
     if p.scheme != 'https' or p.hostname not in ('api.github.com','github.com'):
         raise ValueError(t('Nieoczekiwany adres źródła runnera.'))
-    return urlopen(Request(url, headers={'User-Agent':'GameBoxInstaller/0.8.6','Accept':'application/vnd.github+json' if p.hostname=='api.github.com' else '*/*'}), timeout=35)
+    return build_opener(GitHubRedirect()).open(Request(url, headers={'User-Agent':'GameBoxInstaller/'+VERSION,'Accept':'application/vnd.github+json' if p.hostname=='api.github.com' else '*/*'}), timeout=35)
 
 
 def runner_asset_url(asset, repo):
@@ -46,7 +47,9 @@ def runner_catalog(kind, tag=''):
         raise ValueError(t('Podaj pełny tag wydania, np. 11.20 dla Wine lub GE-Proton10-34 dla GE.'))
     suffix='/tags/'+quote(tag,safe='') if tag else '?per_page=50'
     with runner_http('https://api.github.com/repos/'+repo+'/releases'+suffix) as response:
-        result=json.load(response)
+        data=response.read(8*1024*1024+1)
+        if len(data)>8*1024*1024: raise ValueError(t('Odpowiedź GitHub jest za duża.'))
+        result=json.loads(data)
     releases=[result] if tag else result
     entries=[]
     for release in releases:
@@ -68,6 +71,23 @@ def runner_catalog(kind, tag=''):
     return sorted(entries,key=lambda x:natural(x['tag']),reverse=True)
 
 
+def extract_runner_archive(archive, unpack):
+    """Bound extraction and apply Python's safe tar filter to every member."""
+    import tarfile
+    if not hasattr(tarfile,'data_filter'): raise ValueError(t('Python nie obsługuje bezpiecznego rozpakowywania tar (wymagany filtr data).'))
+    limit=min(16*1024**3, max(0,shutil.disk_usage(unpack).free-64*1024**2))
+    total=0
+    with tarfile.open(archive,'r:*') as tar:
+        def bounded_members():
+            nonlocal total
+            for count,member in enumerate(tar,1):
+                total+=max(0,member.size)
+                if count>200000 or total>limit:
+                    raise ValueError(t('Archiwum runnera przekracza bezpieczny limit rozpakowania.'))
+                yield member
+        tar.extractall(unpack,members=bounded_members(),filter='data')
+
+
 def runner_install(kind, tag):
     import hashlib, tarfile, tempfile, platform
     if platform.machine() not in ('x86_64','AMD64'): raise ValueError(t('Ta wersja obsługuje tylko runnery x86_64.'))
@@ -85,7 +105,8 @@ def runner_install(kind, tag):
         if not expected512:
             raise ValueError(t('Nie znaleziono sumy SHA-512 dla wybranego pliku.'))
     if not expected512 and not expected256: raise ValueError(t('Brak sumy kontrolnej.'))
-    if total and shutil.disk_usage(root).free < total*3:
+    if not 0<total<=4*1024**3: raise ValueError(t('Nieprawidłowy rozmiar archiwum runnera.'))
+    if shutil.disk_usage(root).free < total*3:
         raise ValueError(t('Za mało wolnego miejsca na archiwum i rozpakowanie (minimum 3 × rozmiar archiwum).'))
     with tempfile.TemporaryDirectory(prefix='.lgi-runner-',dir=root) as tmp:
         temp=Path(tmp); archive=temp/entry['file']; unpack=temp/'unpack'; unpack.mkdir()
@@ -102,9 +123,7 @@ def runner_install(kind, tag):
         if total and received!=total: raise ValueError(t('Niepełne archiwum.'))
         if (expected512 and sha512.hexdigest()!=expected512) or (expected256 and sha256.hexdigest()!=expected256): raise ValueError(t('Błędna suma kontrolna — plik nie został zainstalowany.'))
         runner_event(status=t('Suma kontrolna poprawna. Rozpakowywanie…'),percent=-1)
-        if not hasattr(tarfile,'data_filter'): raise ValueError(t('Python nie obsługuje bezpiecznego rozpakowywania tar (wymagany filtr data).'))
-        with tarfile.open(archive,'r:*') as tar:
-            tar.extractall(unpack,filter='data')
+        extract_runner_archive(archive,unpack)
         children=list(unpack.iterdir())
         if len(children)!=1 or children[0].is_symlink() or not children[0].is_dir(): raise ValueError(t('Nieoczekiwana struktura archiwum.'))
         source=children[0]
@@ -112,7 +131,7 @@ def runner_install(kind, tag):
         if not marker.is_file() or not os.access(marker,os.X_OK) or not marker.resolve().is_relative_to(source.resolve()): raise ValueError(t('Nie znaleziono prawidłowego pliku runnera.'))
         dest=root/source.name
         if dest.exists() or dest.is_symlink() or any(r['name']==source.name for r in runners()): raise ValueError(t('Ta wersja jest już zainstalowana. Nie nadpisujemy runnerów.'))
-        source.rename(dest)
+        move_rename(source,dest)
         runner_event(installed=source.name,status=t('Zainstalowano: ')+source.name,percent=100)
 
 

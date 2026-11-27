@@ -5,7 +5,7 @@
   <p><a href="README.en.md">English</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Wydania</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Zgłoś problem</a></p>
 </div>
 
-> **Wersja rozwojowa 0.8.6.** Projekt niezależny od Lutris. Testowany na Nobara Linux (KDE) oraz Ubuntu 26.04.1 LTS (GNOME, VMware). Zgodność z pozostałymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
+> **Wersja rozwojowa 0.8.7.** Projekt niezależny od Lutris. Testowany na Nobara Linux (KDE) oraz Ubuntu 26.04.1 LTS (GNOME, VMware). Zgodność z pozostałymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
 
 ## Czym jest GameBox?
 
@@ -199,7 +199,9 @@ Jeżeli wcześniej używano własnej wartości, przywróć ją poleceniem `gsett
 
 ## Aktualizacje i odinstalowanie
 
-W **Ustawienia → Sprawdź aktualizacje** można sprawdzić publiczne wydania i pobrać ZIP zweryfikowany przez SHA-256 lub wybrać **Pobierz i zainstaluj** (wersja zainstalowana przez `install.sh`). Po potwierdzeniu i pobraniu program zamknie się, a osobny proces podmieni pliki bez `sudo`. Uruchom ponownie GameBox z menu. Ustawienia, gry i prefiksy pozostają na miejscu. Poprzednie pliki programu są zachowywane, a ścieżka i polecenie przywrócenia znajdują się w `~/.local/share/gamebox-installer/update.log` (lub w odpowiednim katalogu XDG). W razie błędu transakcji instalator próbuje przywrócić poprzednią wersję; nie sprawdza jednak automatycznie działania nowego GUI. Prywatne repozytorium nie jest dostępne bez uwierzytelnienia. Aktualizacje nie są sprawdzane w tle. Wydania zmieniające strukturę pakietu lub zależności mogą wymagać ręcznego `install.sh`. Sprawdzanie wydania ma limit 15 sekund; można je anulować, zamykając okno. Limit dotyczy sprawdzania, nie pobierania ZIP.
+W **Ustawienia → Sprawdź aktualizacje** można sprawdzić publiczne wydania i pobrać ZIP zweryfikowany przez SHA-256 lub wybrać **Pobierz i zainstaluj** (wersja zainstalowana przez `install.sh`). Po potwierdzeniu i pobraniu program zamknie się, a osobny proces podmieni pliki bez `sudo`. Uruchom ponownie GameBox z menu. Ustawienia, gry i prefiksy pozostają na miejscu. Poprzednie pliki programu są zachowywane, a ścieżka i polecenie przywrócenia znajdują się w `~/.local/share/gamebox-installer/update.log` (lub w odpowiednim katalogu XDG). W razie błędu transakcji instalator próbuje przywrócić poprzednią wersję; nie sprawdza jednak automatycznie działania nowego GUI. Prywatne repozytorium nie jest dostępne bez uwierzytelnienia. Aktualizacje nie są sprawdzane w tle. Wydania zmieniające strukturę pakietu lub zależności mogą wymagać ręcznego `install.sh`. Sprawdzanie wydania ma limit 15 sekund; można je anulować, zamykając okno. Pobieranie ZIP można również anulować przed rozpoczęciem podmiany aplikacji; limit całego pobierania to 15 minut.
+
+Menedżer runnerów: lista wydań ma limit 30 s, pobieranie i rozpakowywanie łącznie 2 godziny. Można je anulować przyciskiem Anuluj; istniejące runnery nie są nadpisywane. Przy wymuszonym zakończeniu procesu mogą pozostać ukryte katalogi tymczasowe `.lgi-runner-*` lub pliki `.gamebox-download-*`; sprawdź je po zamknięciu aplikacji przed ręcznym usunięciem.
 
 Aby odinstalować aplikację, wybierz odpowiedni przycisk w ustawieniach lub wykonaj:
 

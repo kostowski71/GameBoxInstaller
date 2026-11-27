@@ -11,7 +11,7 @@ from core.lutris import PROFILES, PROTECTED_ENV, parse_env
 from core.paths import path_from
 from core.runner_discovery import runners
 from core.settings import DEFAULT_PREFIXES, HOME, app_settings, save_app_settings, ENTRYPOINT
-from ui.qt import QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QProcess, QProgressBar, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, Qt
+from ui.qt import QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QProcess, QProgressBar, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, Qt, QTimer
 
 class AppSettingsDialog(QDialog):
     def __init__(self,parent):
@@ -184,6 +184,9 @@ class RunnerDialog(QDialog):
         row=QHBoxLayout(); lay.addLayout(row)
         self.install=QPushButton(t('Zainstaluj zaznaczony')); self.install.clicked.connect(self.download); row.addWidget(self.install)
         self.close_button=QPushButton(t('Zamknij')); self.close_button.clicked.connect(self.reject); row.addWidget(self.close_button)
+        self.action=None; self.stop_reason=None
+        self.cancel_timer=QTimer(self); self.cancel_timer.setSingleShot(True); self.cancel_timer.timeout.connect(self.force_stop)
+        self.deadline=QTimer(self); self.deadline.setSingleShot(True); self.deadline.timeout.connect(lambda: self.stop_worker('timeout'))
         self.worker=QProcess(self); self.worker.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.worker.readyReadStandardOutput.connect(self.read); self.worker.finished.connect(self.finish); self.worker.errorOccurred.connect(self.worker_error)
         self.family.currentIndexChanged.connect(self.clear_catalog); self.tag.textChanged.connect(self.clear_catalog)
@@ -200,7 +203,9 @@ class RunnerDialog(QDialog):
     def busy(self): return self.worker.state()!=QProcess.ProcessState.NotRunning
     def sync(self):
         busy=self.busy(); item=self.tree.currentItem(); data=item.data(0,Qt.ItemDataRole.UserRole) if item else None
-        for widget in (self.family,self.tag,self.refresh,self.tree,self.close_button,self.local): widget.setEnabled(not busy)
+        for widget in (self.family,self.tag,self.refresh,self.tree,self.local): widget.setEnabled(not busy)
+        self.close_button.setEnabled(not busy or (self.action in ('list','install') and not self.stop_reason))
+        self.close_button.setText(t('Anuluj') if busy and self.action in ('list','install') else t('Zamknij'))
         self.install.setEnabled(not busy and bool(data) and not self.is_installed(data))
         self.remove_button.setEnabled(not busy and bool(self.local.currentData()) and self.local.currentData()!='system')
     def is_installed(self,data):
@@ -209,6 +214,8 @@ class RunnerDialog(QDialog):
         return any(r['name'] in names for r in runners())
     def start(self,action,kind,tag):
         self.buffer=''; self.failed=False; self.progress.setRange(0,0); self.status.setText(t('Sprawdzanie użycia runnera…') if action=='remove' else t('Łączenie z GitHub…'))
+        self.action=action; self.stop_reason=None
+        if action in ('list','install'): self.deadline.start(30000 if action=='list' else 7200000)
         self.worker.start(sys.executable,[str(ENTRYPOINT),'--runner-worker',action,kind,tag]); self.sync()
     def fetch(self):
         if self.busy(): return
@@ -247,15 +254,29 @@ class RunnerDialog(QDialog):
                 self.changed=True; self.installed_name=''; self.show_entries(); self.show_local()
             if 'error' in msg: self.failed=True; self.status.setText(t('Błąd: ')+msg['error'])
     def finish(self,code,status):
+        self.deadline.stop(); self.cancel_timer.stop()
         self.read()
+        reason=self.stop_reason; action=self.action; self.action=None; self.stop_reason=None
+        if action=='install':
+            self.changed=True; self.show_entries(); self.show_local()
         if (code!=0 or status!=QProcess.ExitStatus.NormalExit) and not self.failed: self.status.setText(t('Proces zakończył się błędem: ')+str(code))
         if self.progress.maximum()==0: self.progress.setRange(0,100); self.progress.setValue(0)
+        if reason: self.status.setText(t('Przekroczono limit czasu operacji.') if reason=='timeout' else t('Anulowano operację.'))
         self.sync()
-    def worker_error(self,*_):
-        if not self.busy(): self.status.setText(t('Nie udało się uruchomić procesu pobierania.')); self.progress.setRange(0,100); self.sync()
+    def worker_error(self,error):
+        if error==QProcess.ProcessError.FailedToStart:
+            self.deadline.stop(); self.cancel_timer.stop(); self.action=None; self.stop_reason=None
+            self.status.setText(t('Nie udało się uruchomić procesu pobierania.')); self.progress.setRange(0,100); self.sync()
+    def stop_worker(self,reason):
+        if self.action not in ('list','install') or self.stop_reason or not self.busy(): return
+        self.stop_reason=reason; self.deadline.stop()
+        self.status.setText(t('Anulowanie operacji…')); self.cancel_timer.start(10000)
+        self.worker.terminate(); self.sync()
+    def force_stop(self):
+        if self.busy() and self.stop_reason: self.worker.kill()
     def reject(self):
-        if self.busy(): return
+        if self.busy(): self.stop_worker('cancel'); return
         super().reject()
     def closeEvent(self,event):
-        if self.busy(): event.ignore(); return
+        if self.busy(): event.ignore(); self.stop_worker('cancel'); return
         super().closeEvent(event)

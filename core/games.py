@@ -134,13 +134,21 @@ def manager_safe_prefix(e):
     return p
 
 
+def cleanup_stage(stage, identity):
+    if not stage.exists() or stage.is_symlink(): return False
+    if manager_folder_identity(stage)!=list(identity) or prefix_has_mounts(stage) or not shutil.rmtree.avoids_symlink_attacks:
+        return False
+    shutil.rmtree(stage)
+    return True
+
+
 def manager_backup(e, folder):
     p=manager_safe_prefix(e); identity=manager_prefix_identity(p)
     dest=Path(folder).expanduser().resolve(); manager_check_linux_dir(dest)
     if dest==p or dest.is_relative_to(p): raise ValueError(t('Kopia nie może znajdować się wewnątrz prefiksu.'))
     config=Path(e['config']) if e['config'] else None
     if not config or not config.is_file() or config.is_symlink(): raise ValueError(t('Brak konfiguracji Lutris.'))
-    stage=Path(tempfile.mkdtemp(prefix='.gamebox-backup-',dir=dest))
+    stage=Path(tempfile.mkdtemp(prefix='.gamebox-backup-',dir=dest)); stage_id=manager_folder_identity(stage)
     final=dest/('GameBox-'+(slugify(e['name']) or 'gra')+'-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8])
     try:
         subprocess.run(['cp','-a','--reflink=auto','--',str(p),str(stage/'prefix')],check=True)
@@ -148,9 +156,9 @@ def manager_backup(e, folder):
         shutil.copy2(config,stage/'config.yml')
         (stage/'manifest.json').write_text(json.dumps({'format':'GameBox-prefix-backup-1','name':e['name'],'id':e['id'],'original_prefix':str(p),'exe':e['exe'],'shared':e['shared'],'external_files_included':False},ensure_ascii=False,indent=2),encoding='utf-8')
         if final.exists(): raise ValueError(t('Folder docelowy już istnieje.'))
-        stage.rename(final)
+        move_rename(stage,final)
     except Exception:
-        shutil.rmtree(stage,ignore_errors=True); raise
+        cleanup_stage(stage,stage_id); raise
     return {'path':str(final)}
 
 
@@ -164,7 +172,7 @@ def manager_restore(folder,name):
     if not slugify(name): raise ValueError(t('Podaj nazwę odzyskanego środowiska.'))
     prefix_root_checked(app_state.PREFIXES,create=True); manager_check_linux_dir(app_state.PREFIXES)
     dest=new_prefix(app_state.PREFIXES.resolve()/slugify(name))
-    stage=Path(tempfile.mkdtemp(prefix='.gamebox-restore-',dir=app_state.PREFIXES))
+    stage=Path(tempfile.mkdtemp(prefix='.gamebox-restore-',dir=app_state.PREFIXES)); stage_id=manager_folder_identity(stage)
     try:
         subprocess.run(['cp','-a','--reflink=auto','--',str(src),str(stage/'prefix')],check=True)
         if lutris_running() or active_prefix(src): raise ValueError(t('Przywracanie przerwane – uruchomiono Wine lub Lutris.'))
@@ -174,7 +182,7 @@ def manager_restore(folder,name):
         libc=ctypes.CDLL(None,use_errno=True)
         if libc.renameat2(-100,os.fsencode(stage/'prefix'),-100,os.fsencode(dest),1)!=0:
             raise OSError(ctypes.get_errno(),t('Nie udało się bezpiecznie opublikować kopii.'))
-    finally: shutil.rmtree(stage,ignore_errors=True)
+    finally: cleanup_stage(stage,stage_id)
     return {'path':str(dest)}
 
 
@@ -216,7 +224,7 @@ def manager_trash_prefix(path, identity, exclude=None):
     # No force, no fallback to permanent deletion. Re-check immediately before moving.
     if list(manager_prefix_identity(p))!=list(identity) or active_prefix(p) or lutris_running() or prefix_has_mounts(p):
         raise ValueError(t('Stan katalogu zmienił się. Nie przenosimy plików.'))
-    r=subprocess.run(['gio','trash','--',str(p)],capture_output=True,text=True)
+    r=subprocess.run(['gio','trash','--',str(p)],capture_output=True,text=True,timeout=120)
     if r.returncode or p.exists() or p.is_symlink():
         raise RuntimeError(t('Nie udało się przenieść do kosza: ')+(r.stderr.strip() or str(p)))
     return str(p)
@@ -281,9 +289,10 @@ def manager_game_folder_guard(e, path, identity, inventory):
 def manager_trash_game_folder(e,path,identity):
     p=manager_game_folder_guard(e,path,identity,manager_inventory())
     if not shutil.which('gio'): raise ValueError(t('Brak gio. Nie usuwamy plików trwale.'))
-    if manager_folder_identity(p)!=list(identity) or lutris_running() or active_prefix(e['prefix']):
+    manager_game_folder_guard(e,path,identity,manager_inventory())
+    if manager_folder_identity(p)!=list(identity) or lutris_running() or active_prefix(e['prefix']) or prefix_has_mounts(p):
         raise ValueError(t('Stan gry zmienił się przed przeniesieniem do kosza.'))
-    r=subprocess.run(['gio','trash','--',str(p)],capture_output=True,text=True)
+    r=subprocess.run(['gio','trash','--',str(p)],capture_output=True,text=True,timeout=120)
     if r.returncode or p.exists() or p.is_symlink():
         raise RuntimeError(t('Nie udało się przenieść do kosza: ')+(r.stderr.strip() or str(p)))
     return str(p)
@@ -385,7 +394,9 @@ def move_rename(source,dest):
 def move_manifest(root):
     import stat
     result={}
-    for base,dirs,files in os.walk(root,followlinks=False):
+    if not root.is_dir() or root.is_symlink(): raise ValueError(t('Wskaż istniejący zwykły folder.'))
+    def fail(ex): raise ex
+    for base,dirs,files in os.walk(root,followlinks=False,onerror=fail):
         for name in sorted(dirs+files):
             p=Path(base)/name; s=p.lstat(); key=str(p.relative_to(root))
             if stat.S_ISDIR(s.st_mode): result[key]=('d',0,s.st_mtime_ns,s.st_ino)
@@ -499,7 +510,7 @@ def manager_move_game(payload):
         raise
     finally:
         if not published and stage.exists() and not stage.is_symlink() and parent in manager_move_roots() and manager_folder_identity(stage)==stage_id:
-            shutil.rmtree(stage)
+            cleanup_stage(stage,stage_id)
     return {'path':str(dest),'message':t('Skopiowano i zweryfikowano pliki (SHA-256). Gra wskazuje nowe miejsce: ')+str(dest)+t('\nOryginał pozostawiono: ')+str(old)+t('\nPrzetestuj grę i zapisy. Następnie użyj przycisku „Usuń starą kopię…” w Moje gry. Zapisane ścieżki Windows zewnętrznych instalacji mogą nadal wskazywać oryginał.\nKopia konfiguracji: ')+str(backup)}
 
 
@@ -614,7 +625,7 @@ def manager_trash_old_copy(payload):
     old_copy_guard(e,m,payload['identity'],latest)
     if manager_folder_identity(dest)!=dest_id or old_copy_snapshot(old)!=a or old_copy_snapshot(dest)!=b:
         raise ValueError(t('Katalogi zmieniły się. Nie przenosimy kopii do kosza.'))
-    r=subprocess.run(['gio','trash','--',str(old)],capture_output=True,text=True)
+    r=subprocess.run(['gio','trash','--',str(old)],capture_output=True,text=True,timeout=120)
     if r.returncode or old.exists() or old.is_symlink(): raise RuntimeError(t('Nie potwierdzono przeniesienia do kosza: ')+(r.stderr.strip() or str(old)))
     note=''
     try: (folder/'copy-trashed.json').write_text(json.dumps({'original':str(old),'date':datetime.now().isoformat()}),encoding='utf-8')
@@ -846,7 +857,7 @@ def manager_move_prefix(payload):
     finally:
         try:
             if stage.is_dir() and not stage.is_symlink() and manager_folder_identity(parent)==parent_id and manager_folder_identity(stage)==stage_id:
-                shutil.rmtree(stage)
+                cleanup_stage(stage,stage_id)
         except (OSError,ValueError): pass # dysk mógł zostać odłączony; nie ruszamy niepewnych danych
     return {'path':str(dest),'message':t('Środowisko przeniesiono i zweryfikowano.\nNowe: ')+str(dest)+t('\nStara kopia: ')+str(source)+t('\nPrzetestuj grę i zapisy. Zewnętrzne pliki gry pozostały w swoim miejscu. Starą kopię usuń przyciskiem „Usuń starą kopię prefiksu…”.')}
 
@@ -893,7 +904,7 @@ def manager_trash_old_prefix(payload):
     if next((x for x in latest['games'] if x['id']==e['id']),None)!=e: raise ValueError(t('Konfiguracja się zmieniła.'))
     prefix_move_guard(e,latest); prefix_move_idle(source); guard(latest)
     if prefix_tree(source,True)!=tree: raise ValueError(t('Stara kopia zmieniła się podczas sprawdzania.'))
-    r=subprocess.run(['gio','trash','--',str(source)],capture_output=True,text=True)
+    r=subprocess.run(['gio','trash','--',str(source)],capture_output=True,text=True,timeout=120)
     if r.returncode or source.exists() or source.is_symlink(): raise RuntimeError(t('Nie potwierdzono przeniesienia do kosza: ')+r.stderr.strip())
     try: write_prefix_record(folder/'prefix-trashed.json',{'date':datetime.now().isoformat(),'source':str(source)})
     except OSError: pass

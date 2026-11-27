@@ -9,6 +9,7 @@ from ui.qt import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushBu
                    QPlainTextEdit, QProcess, QFileDialog, QMessageBox, QTimer)
 
 CHECK_DEADLINE_MS = 15000
+DOWNLOAD_DEADLINE_MS = 900000
 
 
 class UpdatesDialog(QDialog):
@@ -51,7 +52,7 @@ class UpdatesDialog(QDialog):
 
     def busy(self, value):
         self.repo.setEnabled(not value); self.check_button.setEnabled(not value)
-        self.close_button.setEnabled(not value or self.action == 'check')
+        self.close_button.setEnabled(not value or not self.check_stop)
         self.page_button.setEnabled(not value and bool(self.info))
         self.download_button.setEnabled(not value and bool(self.info and self.info['newer'] and self.info['asset']))
 
@@ -67,7 +68,7 @@ class UpdatesDialog(QDialog):
         if self.action: return
         self.action = action; self.check_stop = None; self.busy(True)
         self.proc.setWorkingDirectory(str(Path(__file__).resolve().parent.parent))
-        if action == 'check': self.check_timer.start(CHECK_DEADLINE_MS)
+        self.check_timer.start(CHECK_DEADLINE_MS if action == 'check' else DOWNLOAD_DEADLINE_MS)
         self.proc.start(sys.executable, ['-m', 'core.updates', action, *args])
 
     def check(self):
@@ -91,20 +92,28 @@ class UpdatesDialog(QDialog):
         self.start('download', self.info['repository'], self.info['tag'], path)
 
     def stop_check(self, reason):
-        if self.action != 'check': return
-        self.check_timer.stop()
-        # Closing takes priority if the deadline and a close request coincide.
-        if self.check_stop != 'close': self.check_stop = reason
+        if not self.action: return
+        if self.check_stop:
+            if reason == 'close': self.check_stop = 'close'
+            return
+        self.check_timer.stop(); self.check_stop = reason
         if self.proc.state() != QProcess.ProcessState.NotRunning:
-            self.proc.kill()
+            if self.action == 'check': self.proc.kill()
+            else:
+                self.status.setText(t('Anulowanie operacji…'))
+                self.close_button.setEnabled(False)
+                self.check_timer.start(10000)
+                self.proc.terminate()
         else:
             self.finish_stopped_check()
 
     def check_timeout(self):
-        self.stop_check('timeout')
+        if self.check_stop:
+            if self.proc.state() != QProcess.ProcessState.NotRunning: self.proc.kill()
+        elif self.action: self.stop_check('timeout')
 
     def finish_stopped_check(self):
-        reason = self.check_stop
+        reason = self.check_stop; action = self.action
         self.action = None; self.check_stop = None
         self.check_timer.stop()
         self.proc.readAllStandardOutput(); self.proc.readAllStandardError()
@@ -112,7 +121,7 @@ class UpdatesDialog(QDialog):
         if reason == 'close':
             super().reject()
         else:
-            self.status.setText(t('Przekroczono czas oczekiwania na GitHub (15 s). Spróbuj ponownie.'))
+            self.status.setText(t('Przekroczono czas oczekiwania na GitHub (15 s). Spróbuj ponownie.') if action=='check' else t('Przekroczono limit czasu operacji.'))
 
     def process_error(self, error):
         # A killed process also emits Crashed; finished owns that path.
@@ -155,11 +164,11 @@ class UpdatesDialog(QDialog):
         finally: self.busy(False)
 
     def reject(self):
-        if self.action == 'check': self.stop_check('close')
-        elif not self.action: super().reject()
+        if self.action: self.stop_check('close')
+        else: super().reject()
 
     def closeEvent(self, event):
         if self.action:
             event.ignore()
-            if self.action == 'check': self.stop_check('close')
+            self.stop_check('close')
         else: super().closeEvent(event)

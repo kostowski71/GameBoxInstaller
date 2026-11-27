@@ -11,7 +11,7 @@ def runners():
         if not root.is_dir():
             continue
         for p in root.iterdir():
-            if not p.is_dir() or p.name in found:
+            if p.name.startswith('.') or not p.is_dir() or p.name in found:
                 continue
             if (p / 'proton').is_file():
                 found[p.name] = {'name': p.name, 'kind': 'proton', 'path': str(p.resolve())}

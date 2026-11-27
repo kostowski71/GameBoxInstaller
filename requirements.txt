@@ -1,0 +1,3 @@
+# Python dependencies; native Lutris is installed by the distribution.
+PySide6
+PyYAML

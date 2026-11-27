@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT))
 import deployment
 from core import update_install as u, updates
 
-TAG = 'v0.8.6'
+major, minor, patch_version, _ = updates.version_key(updates.VERSION)
+TAG = f'v{major}.{minor}.{patch_version + 1}'
 
 
 def payload(extra=None, tag=TAG, invalid_python=False, missing=None):
@@ -46,7 +47,7 @@ class ArchiveTests(unittest.TestCase):
     def test_wrong_digest(self):
         with self.assertRaises(ValueError): self.extract(payload(), '0'*64)
     def test_version_mismatch(self):
-        with self.assertRaises(ValueError): self.extract(payload(tag='v0.8.7'))
+        with self.assertRaises(ValueError): self.extract(payload(tag='v999.0.0'))
     def test_downgrade(self):
         with self.assertRaises(ValueError): self.extract(payload(), tag='v0.8.4.2')
     def test_traversal(self):
@@ -87,7 +88,7 @@ class DeploymentUpdateTests(unittest.TestCase):
         return result
     def test_install_and_restore(self):
         self.apply(payload(),0)
-        self.assertIn("VERSION = '0.8.6'",(self.target/'core/updates.py').read_text())
+        self.assertIn(f"VERSION = '{TAG[1:]}'",(self.target/'core/updates.py').read_text())
         backups=list(self.target.parent.glob('.gamebox-deploy-*/previous'));self.assertEqual(len(backups),1)
         self.assertIn(str(backups[0]),(self.data/'update.log').read_text())
         subprocess.run([sys.executable,str(backups[0]/'deployment.py'),'install'],env=self.env,check=True,capture_output=True)

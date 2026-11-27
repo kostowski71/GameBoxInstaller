@@ -996,7 +996,7 @@
   "Błąd aktualizacji: {1}": "Update error: {1}",
   "v0.8.4.1: Biblioteki gier i zarządzanie środowiskami Wine.": "v0.8.4.1: Game libraries and Wine environment management.",
   "Aktualizacje pochodzą z oficjalnego repozytorium GitHub. Sprawdzanie działa po publikacji publicznego wydania.": "Updates come from the official GitHub repository. Update checking works after a public release is published.",
-  "v0.8.5.3: Biblioteki gier i zarządzanie środowiskami Wine.": "v0.8.5.3: Game libraries and Wine environment management.",
+  "v0.8.6: Biblioteki gier i zarządzanie środowiskami Wine.": "v0.8.6: Game libraries and Wine environment management.",
   "Wybierz grę z prawidłowym środowiskiem Wine.": "Select a game with a valid Wine prefix.",
   "Konfiguracja gry zmieniła się. Odśwież listę w Moje gry.": "The game configuration has changed. Refresh the list in My games.",
   "Pobierz i zainstaluj…": "Download and install…",

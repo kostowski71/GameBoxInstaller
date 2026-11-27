@@ -5,7 +5,7 @@
   <p><a href="README.en.md">English</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Wydania</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Zgłoś problem</a></p>
 </div>
 
-> **Wersja rozwojowa 0.8.5.3.** Projekt niezależny od Lutris. Testowany na Nobara Linux (KDE) oraz Ubuntu 26.04.1 LTS (GNOME, VMware). Zgodność z pozostałymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
+> **Wersja rozwojowa 0.8.6.** Projekt niezależny od Lutris. Testowany na Nobara Linux (KDE) oraz Ubuntu 26.04.1 LTS (GNOME, VMware). Zgodność z pozostałymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
 
 ## Czym jest GameBox?
 
@@ -76,6 +76,8 @@ cd GameBoxInstaller && bash install.sh
 ```
 
 **Ubuntu 24.04 LTS i starsze:** standardowe repozytoria tych wydań nie zawierają wymaganych pakietów PySide6. Powyższa instrukcja nie jest dla nich przeznaczona; ich obsługa wymaga osobnego rozwiązania i testów.
+
+Na Ubuntu 26.04 amd64 instalator `bash install.sh` wykrywa brakujące pakiety i386 i proponuje ich instalację po osobnym potwierdzeniu. Można też jawnie wybrać `bash install.sh --with-i386`. `--check` i `--no-deps` nie zmieniają konfiguracji APT; samo `--yes` nie włącza i386. W razie błędu można ponowić instalację; skrypt nie cofa automatycznie zmian APT. Sterowniki GPU pozostają zależne od sprzętu.
 
 ### Proton / UMU (opcjonalnie)
 

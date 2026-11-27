@@ -4,14 +4,16 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 if (( EUID == 0 )); then echo 'Run this script as your normal user, not with sudo.' >&2; exit 1; fi
 if [[ $(uname -s) != Linux ]]; then echo 'Linux is required.' >&2; exit 1; fi
-check_only=0; yes=0; no_deps=0
+check_only=0; yes=0; no_deps=0; with_i386=0; required_retry=0
 for arg in "$@"; do
   case "$arg" in
-    --check) check_only=1;; --yes) yes=1;; --no-deps) no_deps=1;;
-    -h|--help) echo 'Usage: bash install.sh [--check] [--yes] [--no-deps]'; exit 0;;
+    --check) check_only=1;; --yes) yes=1;; --no-deps) no_deps=1;; --with-i386) with_i386=1;;
+    --required-retry) required_retry=1;;
+    -h|--help) echo 'Usage: bash install.sh [--check] [--yes] [--no-deps] [--with-i386]'; exit 0;;
     *) echo "Unknown option: $arg" >&2; exit 2;;
   esac
 done
+if (( with_i386 && (check_only || no_deps) )); then echo "--with-i386 cannot be combined with --check or --no-deps." >&2; exit 2; fi
 # Use the system interpreter: Lutris is installed as a distribution Python module.
 PY=/usr/bin/python3
 family=unknown; distro=unknown
@@ -26,7 +28,7 @@ if [[ -r /etc/os-release ]]; then
     *' suse '*|*' opensuse '*|*' opensuse-tumbleweed '*|*' opensuse-leap '*) family=zypper;;
   esac
 fi
-printf 'GameBox Installer v0.8.5.3 — %s\n' "$distro"
+printf 'GameBox Installer v0.8.6 — %s\n' "$distro"
 missing=(); packages=()
 add() { missing+=("$1"); [[ -z "$2" ]] || packages+=("$2"); }
 probe() { [[ -x "$PY" ]] && "$PY" -c "$1" >/dev/null 2>&1; }
@@ -55,7 +57,7 @@ if ! command -v gio >/dev/null; then
 fi
 if ((${#missing[@]})); then
   printf 'Missing required dependencies:\n'; printf '  - %s\n' "${missing[@]}"
-  if (( check_only || no_deps )); then exit 1; fi
+  if (( check_only || no_deps || required_retry )); then exit 1; fi
   case "$family" in
     dnf) cmd=(dnf install);; apt) cmd=(apt-get install);; pacman) cmd=(pacman -S --needed);; zypper) cmd=(zypper install);;
     *) echo 'Unknown distribution. Install the missing dependencies using your package manager and rerun.' >&2; exit 1;;
@@ -70,7 +72,7 @@ if ((${#missing[@]})); then
   # No forced repository changes, pip, or partial Arch sync. The package manager
   # still handles its own confirmations and any unavailable packages.
   sudo "${cmd[@]}" "${packages[@]}"
-  exec bash "$PWD/install.sh" --no-deps
+  exec bash "$PWD/install.sh" "$@" --required-retry
 fi
 printf 'Required dependencies: OK\n'
 if umu_path=$("$PY" -c 'from core.umu import find_umu; p = find_umu(); print(p or ""); raise SystemExit(0 if p else 1)'); then
@@ -78,10 +80,10 @@ if umu_path=$("$PY" -c 'from core.umu import find_umu; p = find_umu(); print(p o
 else
   printf 'Optional tool missing: umu-run (open Lutris to initialize its runtime, or install UMU)\n'
 fi
-if [[ $family == apt ]] && [[ $(dpkg --print-architecture) == amd64 ]]; then
-  if ! dpkg --print-foreign-architectures | grep -qx i386; then
-    printf 'Optional: i386 architecture is not enabled. For older games see the Ubuntu instructions in README.en.md.\n'
-  fi
+source "$PWD/core/install_i386.sh"
+if ! check_legacy_wine; then
+  echo 'Optional 32-bit setup did not finish. See README to retry; existing APT changes are not automatically reverted.' >&2
+  if (( with_i386 )); then exit 1; fi
 fi
 for tool in wine winetricks udisksctl eject; do
   command -v "$tool" >/dev/null || printf 'Optional tool missing: %s (some game/media functions may be unavailable)\n' "$tool"

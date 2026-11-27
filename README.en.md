@@ -5,7 +5,7 @@
   <p><a href="README.md">Polski</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Releases</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Report an issue</a></p>
 </div>
 
-> **Development version 0.8.5.3.** Independent of the Lutris project. Tested on Nobara Linux (KDE) and Ubuntu 26.04.1 LTS (GNOME, VMware). Other distributions need further testing. The repository and releases may not yet be publicly available.
+> **Development version 0.8.6.** Independent of the Lutris project. Tested on Nobara Linux (KDE) and Ubuntu 26.04.1 LTS (GNOME, VMware). Other distributions need further testing. The repository and releases may not yet be publicly available.
 
 ## What is GameBox?
 
@@ -76,6 +76,8 @@ cd GameBoxInstaller && bash install.sh
 ```
 
 **Ubuntu 24.04 LTS and older:** the required PySide6 packages are not available in their standard repositories. The commands above do not target these releases; supporting them requires a separate solution and testing.
+
+On Ubuntu 26.04 amd64, `bash install.sh` detects missing i386 packages and offers to install them after separate confirmation. You can explicitly opt in with `bash install.sh --with-i386`. `--check` and `--no-deps` do not modify APT; `--yes` alone does not enable i386. Retry after errors; the script does not automatically revert APT changes. GPU drivers remain hardware-specific.
 
 ### Proton / UMU (optional)
 

@@ -10,8 +10,9 @@ from core import updates as u
 
 REPO='example/GameBoxInstaller'
 PAYLOAD=b'test package'
-TAG='v0.8.6'
-NAME='gamebox_installer_v0_8_6.zip'
+major, minor, patch_version, _ = u.version_key(u.VERSION)
+TAG=f'v{major}.{minor}.{patch_version + 1}'
+NAME='gamebox_installer_'+TAG.replace('.', '_')+'.zip'
 URL=f'https://github.com/{REPO}/releases/download/{TAG}/{NAME}'
 
 def release(**overrides):
@@ -60,7 +61,7 @@ class UpdatesTests(unittest.TestCase):
             self.assertEqual(p.read_bytes(),b'keep')
     def test_changed_release(self):
         with tempfile.TemporaryDirectory() as d,patch.object(u,'check',return_value=u.parse_release(REPO,release())):
-            with self.assertRaises(ValueError):u.download(REPO,'v0.8.7',Path(d)/NAME)
+            with self.assertRaises(ValueError):u.download(REPO,'v999.0.0',Path(d)/NAME)
     def test_redirect(self):
         with self.assertRaises(ValueError):u.GitHubRedirect().redirect_request(None,None,302,'',{},'http://github.com/a')
         with self.assertRaises(ValueError):u.GitHubRedirect().redirect_request(None,None,302,'',{},'https://evil.example/a')

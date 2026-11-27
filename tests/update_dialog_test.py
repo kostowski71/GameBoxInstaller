@@ -53,7 +53,7 @@ class DialogTests(unittest.TestCase):
         d=self.d; d.process_error(proc_type.ProcessError.FailedToStart)
         self.assertIsNone(d.action); d.check_timer.stop.assert_called(); d.check_button.setEnabled.assert_called_with(True)
     def test_success(self):
-        d=self.d; d.proc.readAllStandardOutput.return_value=json.dumps({'ok':True,'result':{'notes':'notes','newer':False,'tag':'v0.8.5.3','asset':None}}).encode()
+        d=self.d; d.proc.readAllStandardOutput.return_value=json.dumps({'ok':True,'result':{'notes':'notes','newer':False,'tag':'v0.8.6','asset':None}}).encode()
         d.finished(0); self.assertIsNone(d.action); d.check_timer.stop.assert_called(); d.notes.setPlainText.assert_called_with('notes'); self.assertFalse(d.rejected)
     def test_private_repo(self):
         d=self.d; d.proc.readAllStandardOutput.return_value=b'{"ok":false,"error":"HTTP Error 404: Not Found"}'

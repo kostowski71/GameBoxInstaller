@@ -11,10 +11,11 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
 from urllib.error import HTTPError
 
-VERSION = '0.8.5'
+VERSION = '0.8.5.1'
 OFFICIAL_REPOSITORY = 'kostowski71/GameBoxInstaller'
 MAX_PACKAGE = 64 * 1024 * 1024
 MAX_JSON = 2 * 1024 * 1024
+CHECK_SOCKET_TIMEOUT = 10
 REPO = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}\Z')
 TAG = re.compile(r'v?([0-9]{1,6}(?:\.[0-9]{1,6}){2,3})\Z')
 
@@ -46,11 +47,11 @@ class GitHubRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def request(url):
+def request(url, timeout=20):
     return build_opener(GitHubRedirect()).open(Request(url, headers={
         'User-Agent': 'GameBoxInstaller/' + VERSION,
         'Accept': 'application/vnd.github+json' if url.startswith('https://api.github.com/') else 'application/octet-stream',
-    }), timeout=20)
+    }), timeout=timeout)
 
 
 def parse_release(repo, release):
@@ -80,7 +81,7 @@ def parse_release(repo, release):
 
 def check(repo):
     repo = repository(repo)
-    with request('https://api.github.com/repos/' + repo + '/releases/latest') as response:
+    with request('https://api.github.com/repos/' + repo + '/releases/latest', timeout=CHECK_SOCKET_TIMEOUT) as response:
         data = response.read(MAX_JSON + 1)
     if len(data) > MAX_JSON:
         raise ValueError('Release response is too large.')

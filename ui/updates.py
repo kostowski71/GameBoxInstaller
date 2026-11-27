@@ -6,7 +6,9 @@ import webbrowser
 from core.i18n import t, tf
 from core.updates import VERSION, repository, OFFICIAL_REPOSITORY
 from ui.qt import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                   QPlainTextEdit, QProcess, QFileDialog, QMessageBox)
+                   QPlainTextEdit, QProcess, QFileDialog, QMessageBox, QTimer)
+
+CHECK_DEADLINE_MS = 15000
 
 
 class UpdatesDialog(QDialog):
@@ -15,6 +17,7 @@ class UpdatesDialog(QDialog):
         self.setWindowTitle(t('Aktualizacje GameBox Installer')); self.resize(800, 460)
         self.settings = parent.parent().settings
         self.info = None; self.action = None; self.update_requested = None
+        self.check_stop = None
         from deployment import installed_here
         self.can_install = installed_here()
         layout = QVBoxLayout(self)
@@ -38,6 +41,8 @@ class UpdatesDialog(QDialog):
         self.page_button.clicked.connect(self.open_page)
         self.proc = QProcess(self); self.proc.finished.connect(self.finished)
         self.proc.errorOccurred.connect(self.process_error)
+        self.check_timer = QTimer(self); self.check_timer.setSingleShot(True)
+        self.check_timer.timeout.connect(self.check_timeout)
         self.repo.textChanged.connect(self.invalidate); self.invalidate()
 
     def invalidate(self, *_):
@@ -46,7 +51,7 @@ class UpdatesDialog(QDialog):
 
     def busy(self, value):
         self.repo.setEnabled(not value); self.check_button.setEnabled(not value)
-        self.close_button.setEnabled(not value)
+        self.close_button.setEnabled(not value or self.action == 'check')
         self.page_button.setEnabled(not value and bool(self.info))
         self.download_button.setEnabled(not value and bool(self.info and self.info['newer'] and self.info['asset']))
 
@@ -59,16 +64,19 @@ class UpdatesDialog(QDialog):
         self.start('prepare', OFFICIAL_REPOSITORY, self.info['tag'])
 
     def start(self, action, *args):
-        self.action = action; self.busy(True)
+        if self.action: return
+        self.action = action; self.check_stop = None; self.busy(True)
         self.proc.setWorkingDirectory(str(Path(__file__).resolve().parent.parent))
+        if action == 'check': self.check_timer.start(CHECK_DEADLINE_MS)
         self.proc.start(sys.executable, ['-m', 'core.updates', action, *args])
 
     def check(self):
+        if self.action: return
         try: repo = repository(self.repo.text())
         except ValueError:
             QMessageBox.warning(self, t('Aktualizacje'), t('Podaj prawidłowy adres repozytorium GitHub.')); return
         self.invalidate(); self.notes.clear()
-        self.status.setText(t('Sprawdzanie wydań GitHub…')); self.start('check', repo)
+        self.status.setText(t('Sprawdzanie wydań GitHub… (maks. 15 s)')); self.start('check', repo)
 
     def open_page(self):
         if self.info: webbrowser.open(self.info['page'])
@@ -82,13 +90,45 @@ class UpdatesDialog(QDialog):
         self.status.setText(t('Pobieranie i weryfikacja SHA-256…'))
         self.start('download', self.info['repository'], self.info['tag'], path)
 
-    def process_error(self, *_):
-        if self.proc.state() == QProcess.ProcessState.NotRunning and self.action:
+    def stop_check(self, reason):
+        if self.action != 'check': return
+        self.check_timer.stop()
+        # Closing takes priority if the deadline and a close request coincide.
+        if self.check_stop != 'close': self.check_stop = reason
+        if self.proc.state() != QProcess.ProcessState.NotRunning:
+            self.proc.kill()
+        else:
+            self.finish_stopped_check()
+
+    def check_timeout(self):
+        self.stop_check('timeout')
+
+    def finish_stopped_check(self):
+        reason = self.check_stop
+        self.action = None; self.check_stop = None
+        self.check_timer.stop()
+        self.proc.readAllStandardOutput(); self.proc.readAllStandardError()
+        self.busy(False)
+        if reason == 'close':
+            super().reject()
+        else:
+            self.status.setText(t('Przekroczono czas oczekiwania na GitHub (15 s). Spróbuj ponownie.'))
+
+    def process_error(self, error):
+        # A killed process also emits Crashed; finished owns that path.
+        if error == QProcess.ProcessError.FailedToStart and self.action:
+            self.check_timer.stop()
+            if self.check_stop:
+                self.finish_stopped_check(); return
             self.action = None; self.busy(False)
             self.status.setText(t('Nie udało się uruchomić procesu aktualizacji.'))
 
     def finished(self, code, *_):
+        self.check_timer.stop()
+        if self.check_stop:
+            self.finish_stopped_check(); return
         action, self.action = self.action, None
+        if action is None: return
         try:
             message = json.loads(bytes(self.proc.readAllStandardOutput()).decode('utf-8'))
             if code != 0 or not message['ok']: raise ValueError(message.get('error', 'Worker failed'))
@@ -105,12 +145,21 @@ class UpdatesDialog(QDialog):
                 self.status.setText(tf('Zweryfikowano i zapisano: {1}', {1:data['path']}))
                 QMessageBox.information(self, t('Aktualizacje'), t('Zamknij aplikację, rozpakuj ZIP do nowego folderu i uruchom bash install.sh. Pobrany kod nie został uruchomiony.'))
         except Exception as exc:
-            self.status.setText(tf('Błąd aktualizacji: {1}', {1:str(exc)}))
+            error = str(exc)
+            if action == 'check' and 'HTTP Error 404' in error:
+                self.status.setText(t('GitHub: repozytorium jest prywatne, niedostępne lub nie ma publicznego wydania (HTTP 404).'))
+            elif action == 'check' and 'timed out' in error.lower():
+                self.status.setText(t('GitHub nie odpowiedział na czas. Spróbuj ponownie.'))
+            else:
+                self.status.setText(tf('Błąd aktualizacji: {1}', {1:error}))
         finally: self.busy(False)
 
     def reject(self):
-        if not self.action: super().reject()
+        if self.action == 'check': self.stop_check('close')
+        elif not self.action: super().reject()
 
     def closeEvent(self, event):
-        if self.action: event.ignore()
+        if self.action:
+            event.ignore()
+            if self.action == 'check': self.stop_check('close')
         else: super().closeEvent(event)

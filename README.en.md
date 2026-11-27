@@ -5,7 +5,7 @@
   <p><a href="README.md">Polski</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Releases</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Report an issue</a></p>
 </div>
 
-> **Development version 0.8.5.** Independent of the Lutris project. Primarily tested on Nobara Linux with KDE; other distributions need further testing. The repository and releases may not yet be publicly available.
+> **Development version 0.8.5.1.** Independent of the Lutris project. Primarily tested on Nobara Linux with KDE; other distributions need further testing. The repository and releases may not yet be publicly available.
 
 ## What is GameBox?
 
@@ -111,7 +111,7 @@ Add more storage locations with **Game libraries…**. Game files can reside on 
 
 ## Updates and uninstall
 
-Use **Settings → Check for updates** to check public releases and download a SHA-256-verified ZIP or choose **Download and install** (for installations made with `install.sh`). After confirmation and download, GameBox closes and a separate process replaces the application files without sudo. Launch GameBox again from the application menu. Settings, games and prefixes are preserved. The previous program is retained, and the recovery command is recorded in `~/.local/share/gamebox-installer/update.log` (or the corresponding XDG directory). The installer attempts rollback on deployment errors, but does not automatically test the new GUI. The updater does not authenticate to private repositories or check in the background. Releases with changed package layouts or dependencies may need manual `install.sh`.
+Use **Settings → Check for updates** to check public releases and download a SHA-256-verified ZIP or choose **Download and install** (for installations made with `install.sh`). After confirmation and download, GameBox closes and a separate process replaces the application files without sudo. Launch GameBox again from the application menu. Settings, games and prefixes are preserved. The previous program is retained, and the recovery command is recorded in `~/.local/share/gamebox-installer/update.log` (or the corresponding XDG directory). The installer attempts rollback on deployment errors, but does not automatically test the new GUI. The updater does not authenticate to private repositories or check in the background. Releases with changed package layouts or dependencies may need manual `install.sh`. Release checks have a 15-second deadline and can be cancelled by closing the dialog. This deadline applies to checking, not ZIP downloads.
 
 Uninstall via Settings or:
 

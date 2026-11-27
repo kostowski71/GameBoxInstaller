@@ -1,5 +1,6 @@
 """core.wine_tools — GameBox Installer."""
 from core.i18n import t, tf
+from core.lutris_api import prepare_lutris_api
 import os
 import re
 import shutil
@@ -54,6 +55,7 @@ def resolve_tool_runner(version, arch='win64'):
 
 
 def library_games():
+    prepare_lutris_api()
     from lutris import settings
     from lutris.game import Game
     db = Path(settings.DB_PATH)

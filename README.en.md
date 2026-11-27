@@ -5,7 +5,7 @@
   <p><a href="README.md">Polski</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Releases</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Report an issue</a></p>
 </div>
 
-> **Development version 0.8.5.1.** Independent of the Lutris project. Primarily tested on Nobara Linux with KDE; other distributions need further testing. The repository and releases may not yet be publicly available.
+> **Development version 0.8.5.2.** Independent of the Lutris project. Primarily tested on Nobara Linux with KDE; other distributions need further testing. The repository and releases may not yet be publicly available.
 
 ## What is GameBox?
 

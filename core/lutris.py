@@ -1,5 +1,6 @@
 """core.lutris — GameBox Installer."""
 from core.i18n import t, tf
+from core.lutris_api import prepare_lutris_api
 import os
 import re
 import shutil
@@ -87,6 +88,7 @@ def apply_options(cfg, options, env, replace_env=False):
 
 
 def get_game_config(game_id):
+    prepare_lutris_api()
     from lutris.game import Game
     g = Game(int(game_id)); cfg = g.config
     if not g.is_installed or g.runner_name != 'wine' or not cfg:
@@ -128,6 +130,7 @@ def register(payload):
     """Uruchamiane jako osobny proces systemowego Pythona, przez API klienta Lutris."""
     if lutris_running():
         raise RuntimeError(t('Zamknij Lutris przed zapisem nowej gry (także ikonę w zasobniku).'))
+    prepare_lutris_api()
     from lutris import settings
     from lutris.config import LutrisConfig
     from lutris.game import Game

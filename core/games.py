@@ -1,5 +1,6 @@
 """core.games — GameBox Installer."""
 from core.i18n import t, tf
+from core.lutris_api import prepare_lutris_api
 import json
 import os
 import re
@@ -31,6 +32,7 @@ def managed_path(value, base=None):
 
 
 def manager_inventory():
+    prepare_lutris_api()
     from lutris import settings
     from lutris.game import Game
     db = Path(settings.DB_PATH)
@@ -288,6 +290,7 @@ def manager_trash_game_folder(e,path,identity):
 
 
 def manager_uninstall(payload):
+    prepare_lutris_api()
     from lutris import settings
     from lutris.game import Game
     import hashlib
@@ -416,6 +419,7 @@ def move_copy_tree(source,stage,manifest):
 
 
 def manager_move_game(payload):
+    prepare_lutris_api()
     from lutris import settings
     from lutris.game import Game
     import hashlib
@@ -753,6 +757,7 @@ def write_prefix_record(path,m):
 
 
 def manager_move_prefix(payload):
+    prepare_lutris_api()
     from lutris import settings
     from lutris.game import Game
     import hashlib
@@ -929,6 +934,7 @@ def shared_tile_settings(source, prefix, exe, work, args):
 
 
 def manager_add_shared_tile(payload):
+    prepare_lutris_api()
     from lutris import settings
     from lutris.game import Game
     from lutris.config import LutrisConfig

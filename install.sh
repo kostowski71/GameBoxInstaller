@@ -26,7 +26,7 @@ if [[ -r /etc/os-release ]]; then
     *' suse '*|*' opensuse '*|*' opensuse-tumbleweed '*|*' opensuse-leap '*) family=zypper;;
   esac
 fi
-printf 'GameBox Installer v0.8.5.1 — %s\n' "$distro"
+printf 'GameBox Installer v0.8.5.2 — %s\n' "$distro"
 missing=(); packages=()
 add() { missing+=("$1"); [[ -z "$2" ]] || packages+=("$2"); }
 probe() { [[ -x "$PY" ]] && "$PY" -c "$1" >/dev/null 2>&1; }
@@ -40,7 +40,15 @@ esac
 if ! probe 'import sys; assert sys.version_info >= (3,10)'; then add 'Python >= 3.10' "$python"; fi
 if ! probe 'from PySide6 import QtCore, QtGui, QtWidgets'; then add 'PySide6 (QtCore, QtGui, QtWidgets)' "$qt"; fi
 if ! probe 'import yaml'; then add PyYAML "$yaml"; fi
-if ! command -v lutris >/dev/null || ! probe 'from lutris.game import Game; from lutris.config import LutrisConfig'; then add 'Native Lutris and its Python API' lutris; fi
+api_error=''
+if ! command -v lutris >/dev/null; then
+  add 'Native Lutris and its Python API' lutris
+elif ! api_error=$("$PY" -c 'from core.lutris_api import probe_lutris_api; probe_lutris_api()' 2>&1); then
+  printf 'Native Lutris is installed, but its Python API failed to load:\n%s\n' "$api_error" >&2
+  add 'Native Lutris Python API (see error above)' ''
+  # Reinstalling the same package does not fix an import conflict.
+  if (( ${#packages[@]} == 0 )); then exit 1; fi
+fi
 if ! command -v findmnt >/dev/null; then add findmnt util-linux; fi
 if ! command -v gio >/dev/null; then
   case "$family" in dnf|pacman|zypper) add gio glib2;; apt) add gio libglib2.0-bin;; *) add gio '';; esac

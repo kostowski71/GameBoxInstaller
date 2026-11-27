@@ -1,6 +1,7 @@
 """core.lutris — GameBox Installer."""
 from core.i18n import t, tf
 from core.lutris_api import prepare_lutris_api
+from core.umu import find_umu
 import os
 import re
 import shutil
@@ -35,7 +36,7 @@ def runner_command(runner, prefix, executable, args):
         env.pop(k, None)
     env['WINEPREFIX'] = str(prefix)
     if runner['kind'] == 'proton':
-        umu = shutil.which('umu-run')
+        umu = find_umu()
         if not umu or not (Path(runner['path']) / 'proton').is_file():
             raise ValueError(t('Brakuje umu-run lub wybranego Protona.'))
         env.update(PROTONPATH=runner['path'], GAMEID='umu-default', PROTON_VERB='waitforexitandrun')

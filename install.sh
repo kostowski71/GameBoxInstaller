@@ -26,7 +26,7 @@ if [[ -r /etc/os-release ]]; then
     *' suse '*|*' opensuse '*|*' opensuse-tumbleweed '*|*' opensuse-leap '*) family=zypper;;
   esac
 fi
-printf 'GameBox Installer v0.8.5.2 — %s\n' "$distro"
+printf 'GameBox Installer v0.8.5.3 — %s\n' "$distro"
 missing=(); packages=()
 add() { missing+=("$1"); [[ -z "$2" ]] || packages+=("$2"); }
 probe() { [[ -x "$PY" ]] && "$PY" -c "$1" >/dev/null 2>&1; }
@@ -73,7 +73,17 @@ if ((${#missing[@]})); then
   exec bash "$PWD/install.sh" --no-deps
 fi
 printf 'Required dependencies: OK\n'
-for tool in wine umu-run winetricks udisksctl eject; do
+if umu_path=$("$PY" -c 'from core.umu import find_umu; p = find_umu(); print(p or ""); raise SystemExit(0 if p else 1)'); then
+  printf 'UMU: %s\n' "$umu_path"
+else
+  printf 'Optional tool missing: umu-run (open Lutris to initialize its runtime, or install UMU)\n'
+fi
+if [[ $family == apt ]] && [[ $(dpkg --print-architecture) == amd64 ]]; then
+  if ! dpkg --print-foreign-architectures | grep -qx i386; then
+    printf 'Optional: i386 architecture is not enabled. For older games see the Ubuntu instructions in README.en.md.\n'
+  fi
+fi
+for tool in wine winetricks udisksctl eject; do
   command -v "$tool" >/dev/null || printf 'Optional tool missing: %s (some game/media functions may be unavailable)\n' "$tool"
 done
 (( check_only )) && exit 0

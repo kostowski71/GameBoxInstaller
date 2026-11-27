@@ -5,7 +5,7 @@
   <p><a href="README.en.md">English</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Wydania</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Zgłoś problem</a></p>
 </div>
 
-> **Wersja rozwojowa 0.8.5.2.** Projekt niezależny od Lutris. Testowany głównie na Nobara Linux z KDE; zgodność z innymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
+> **Wersja rozwojowa 0.8.5.3.** Projekt niezależny od Lutris. Testowany głównie na Nobara Linux z KDE; zgodność z innymi dystrybucjami wymaga dalszych testów. Repozytorium i wydania mogą jeszcze nie być publicznie dostępne.
 
 ## Czym jest GameBox?
 
@@ -67,7 +67,8 @@ sudo add-apt-repository -y multiverse && \
 sudo dpkg --add-architecture i386 && \
 sudo apt update && \
 sudo apt install git python3 python3-pyside6.qtwidgets python3-yaml lutris \
-  wine wine64 wine32:i386 winetricks libglib2.0-bin util-linux udisks2 eject psmisc && \
+  wine wine64 wine32:i386 winetricks libglib2.0-bin util-linux udisks2 eject psmisc \
+  libgl1:i386 libvulkan1:i386 libgnutls30t64:i386 && \
 git clone https://github.com/kostowski71/GameBoxInstaller.git && \
 cd GameBoxInstaller && bash install.sh
 ```
@@ -76,9 +77,9 @@ cd GameBoxInstaller && bash install.sh
 
 ### Proton / UMU (opcjonalnie)
 
-Do bezpośredniego uruchamiania instalatorów i narzędzi z Protonem GameBox potrzebuje polecenia `umu-run` dostępnego w PATH. Sprawdź je poleceniem `command -v umu-run`. Nie jest ono konieczne przy korzystaniu wyłącznie ze zwykłego Wine.
+Do bezpośredniego uruchamiania instalatorów i narzędzi z Protonem GameBox potrzebuje UMU. GameBox najpierw sprawdza `umu-run` w PATH, a następnie wykonywalny plik `~/.local/share/lutris/runtime/umu/umu-run` (z uwzględnieniem XDG_DATA_HOME). Uruchom Lutris i pozwól mu pobrać runtime, jeżeli nie ma jeszcze UMU. Sprawdź wykrywanie poleceniem `bash install.sh --check`. Nie jest ono konieczne przy korzystaniu wyłącznie ze zwykłego Wine.
 
-Na Fedorze/Nobarze, jeśli pakiet jest dostępny w skonfigurowanych repozytoriach, zainstaluj go poleceniem `sudo dnf install umu-launcher`. W przeciwnym razie (również na Ubuntu) skorzystaj z [oficjalnej instrukcji UMU](https://github.com/Open-Wine-Components/umu-launcher#readme) lub odpowiedniego pakietu RPM/DEB dla swojej dystrybucji z [UMU Releases](https://github.com/Open-Wine-Components/umu-launcher/releases). Nie instaluj pakietu przeznaczonego dla innej wersji systemu. Własny runtime Lutris nie zawsze udostępnia `umu-run` w PATH.
+Na Fedorze/Nobarze, jeśli pakiet jest dostępny w skonfigurowanych repozytoriach, zainstaluj go poleceniem `sudo dnf install umu-launcher`. W przeciwnym razie (również na Ubuntu) skorzystaj z [oficjalnej instrukcji UMU](https://github.com/Open-Wine-Components/umu-launcher#readme) lub odpowiedniego pakietu RPM/DEB dla swojej dystrybucji z [UMU Releases](https://github.com/Open-Wine-Components/umu-launcher/releases). Nie instaluj pakietu przeznaczonego dla innej wersji systemu.
 
 Wymagane sterowniki GPU oraz biblioteki Vulkan/OpenGL (także 32-bitowe, zależnie od gry i runnera) należy dobrać do sprzętu. Instrukcje: [Lutris – instalacja sterowników](https://github.com/lutris/docs/blob/master/InstallingDrivers.md).
 

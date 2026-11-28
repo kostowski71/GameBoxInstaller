@@ -52,6 +52,8 @@ jobs:
           persist-credentials: false
       - name: Install Qt test dependencies
         run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0
           python3 -m venv "$RUNNER_TEMP/gamebox-qt"
           "$RUNNER_TEMP/gamebox-qt/bin/python" -m pip install PySide6 PyYAML
       - name: Run real Qt regression

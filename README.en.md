@@ -3,10 +3,15 @@
   <h1>GameBox Installer</h1>
   <p>Install and manage Windows games on Linux — including classic boxed CD and DVD releases.</p>
   <p><a href="README.md">Polski</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Releases</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Report an issue</a></p>
-  <p><a href="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml"><img src="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml/badge.svg" alt="CI tests"></a></p>
+  <p><a href="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml"><img src="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml/badge.svg" alt="CI tests"></a>
+    <a href="https://github.com/kostowski71/GameBoxInstaller/releases/latest"><img src="https://img.shields.io/github/v/release/kostowski71/GameBoxInstaller" alt="Latest release"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue" alt="GPL-3.0-only"></a>
+    <img src="https://img.shields.io/badge/status-public%20beta-orange" alt="Public beta"></p>
 </div>
 
-> **Development version 0.8.9.** Independent of the Lutris project. Tested on Nobara Linux (KDE) and Ubuntu 26.04.1 LTS (GNOME, VMware). Other distributions need further testing. Development releases are available on GitHub Releases.
+> **Public beta 0.9.0.** Independent of the Lutris project. This is a testing release, not stable 1.0. Back up important data before performing file operations.
+
+**[Download the latest release](https://github.com/kostowski71/GameBoxInstaller/releases/latest)** · For version 0.9.0, select `gamebox_installer_v0_9_0.zip`, not GitHub’s automatic Source code archive. Extract it and run `bash install.sh` as a normal user.
 
 [Changelog](https://github.com/kostowski71/GameBoxInstaller/blob/main/CHANGELOG.md) · [Contributing](https://github.com/kostowski71/GameBoxInstaller/blob/main/CONTRIBUTING.md) · [Security](https://github.com/kostowski71/GameBoxInstaller/blob/main/SECURITY.md)
 
@@ -49,7 +54,7 @@ GameBox Installer is a desktop helper for installing local Windows games and add
 
 Requirements: Linux, Git (for cloning), Python 3.10+, PySide6, PyYAML and **native Lutris** accessible from the system Python. A Flatpak-only Lutris installation is not supported.
 
-The commands below target x86_64 (AMD/Intel) PCs and install required dependencies, system Wine, Winetricks and media utilities. Run them as your normal user; `sudo` is used only for system packages. Cloning without authentication will work once the repository is public.
+The commands below target x86_64 (AMD/Intel) PCs and install required dependencies, system Wine, Winetricks and media utilities. Run them as your normal user; `sudo` is used only for system packages.
 
 ### Fedora / Nobara (44 and newer)
 
@@ -172,6 +177,22 @@ Example layout: `/mnt/games/GAMES` for game files on NTFS and a separate prefix 
 GameBox records the mount point, filesystem type and UUID (or source if no UUID is available). Changing the path or NTFS driver may mark the library as unavailable. Verify the mount and reconfigure the library if necessary; do not delete game files. Never install games into the mount directory while the drive is disconnected.
 
 References: [Linux kernel NTFS3 documentation](https://www.kernel.org/doc/html/latest/filesystems/ntfs3.html), [ntfs-3g manual](https://manpages.ubuntu.com/manpages/resolute/man8/ntfs-3g.8.html).
+
+## Testing status and beta limitations
+
+| Environment | Verification scope |
+| --- | --- |
+| Nobara 44 / KDE | 114 automated tests (including migration), smoke tests and 15 manual GUI scenarios on the pre-beta code |
+| Ubuntu 26.04.1 / GNOME (VMware) | Earlier installer, disc game installation and Wine tools tests |
+| Ubuntu 26.04 and Fedora 44 | Automated CI without a real Lutris/Wine desktop environment |
+| Ubuntu 24.04 (CI) | Offscreen PySide6 regression tests; this does not establish installation support |
+| Other distributions | Further testing needed |
+
+- Not all games, installers or runners are compatible. Results depend on Wine/Proton, drivers and the game.
+- Native Lutris is required; a Flatpak-only installation is not supported.
+- File moves do not replace backups. Verify the game and saves before removing the old copy.
+- Check for updates manually in Settings, then relaunch after updating. Users of v0.8.8 affected by update detection failures can install a newer release manually.
+- Passing tests does not guarantee the absence of bugs. Report issues without including private data.
 
 ## Troubleshooting
 

@@ -1,12 +1,12 @@
 # GameBox Installer — dokumentacja techniczna / developer notes
 
-Wersja rozwojowa v0.8.9. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
+Publiczna beta v0.9.0. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
 
 GameBox Installer ułatwia instalowanie gier Windows z EXE/MSI i nośników CD/DVD/BD/ISO, import istniejących gier, zarządzanie bibliotekami i prefiksami Wine, runnerami oraz Winetricks.
 
 ## Instalacja (Linux)
 
-Po udostępnieniu repozytorium publicznie zainstaluj jednym poleceniem (wymaga Git):
+Aby zainstalować wersję z gałęzi rozwojowej, użyj polecenia (wymaga Git):
 
 ```bash
 git clone https://github.com/kostowski71/GameBoxInstaller.git && cd GameBoxInstaller && bash install.sh
@@ -96,6 +96,6 @@ Testy smoke wykorzystują atrapę Qt i Lutris, nie zastępują testu rzeczywiste
 
 `bash scripts/test.sh` uruchamia wszystkie zestawy testowe oddzielnie, testy smoke w obu językach oraz kontrolę składni. Wymaga zwykłego użytkownika, Python 3.10+, PyYAML i standardowych narzędzi GNU. Izoluje HOME/XDG. Dwa opcjonalne testy migracji wymagają starszych źródeł wskazanych w `GAMEBOX_LEGACY_TEST_SOURCE` i `GAMEBOX_PREVIOUS_TEST_SOURCE`; bez nich są pomijane.
 
-GitHub Actions uruchamia testy bez GUI w kontenerach Ubuntu 26.04 i Fedora 44 po pushu, pull requeście i ręcznym wyzwoleniu. Nie instaluje prawdziwego Lutris ani Wine w tych kontenerach, nie zastępuje testów VMware i nie publikuje wydań.
+GitHub Actions uruchamia testy bez GUI w kontenerach Ubuntu 26.04 i Fedora 44 po pushu, pull requeście i ręcznym wyzwoleniu. Osobne zadania sprawdzają budowanie ZIP i regresje rzeczywistego PySide6 w trybie offscreen. Testy nie zastępują pełnego pulpitu z Lutris i Wine. Wypchnięcie pasującego tagu uruchamia workflow Release draft; publikacja szkicu wymaga ręcznej decyzji. Ręczne uruchomienie workflow na gałęzi służy wyłącznie próbie budowania.
 
 Po zatwierdzeniu zmian wykonaj `python3 scripts/build_release.py`. Paczka w `dist/` pochodzi wyłącznie z zatwierdzonych plików HEAD, z listy zgodnej z aktualizatorami 0.8.5–0.8.7. Pliki organizacyjne repozytorium (np. `.github`, CHANGELOG, skrypty CI) nie są częścią paczki aktualizacyjnej; są dostępne w repozytorium. Przed publikacją postępuj według [checklisty](RELEASE_CHECKLIST.md).

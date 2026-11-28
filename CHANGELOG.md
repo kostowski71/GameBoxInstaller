@@ -2,7 +2,11 @@
 
 This summarizes development versions, including versions developed before public GitHub releases. See the [release checklist](RELEASE_CHECKLIST.md) before publishing.
 
-## Unreleased
+## 0.9.0 — Public Beta
+- Hardened disc mapping against symlinked dosdevices, hardlinked marker files and unexpected marker types.
+- Hardened prefix and old-copy scans, move verification and cleanup when destination directories change or become unavailable.
+- Added filesystem and Qt regression coverage; all 114 automated tests and 15 manual GUI scenarios passed on Nobara before the version bump.
+- Documented beta limitations and the scope of distribution testing in both READMEs.
 - Added tag-triggered release drafts gated on CI, with updater-compatible ZIPs and SHA-256 checksums.
 - Avoided collisions with QWidget.render and QWidget.size in the game library page.
 - Added an automated Qt member-name audit to the real Qt regression tests.

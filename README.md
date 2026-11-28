@@ -3,10 +3,15 @@
   <h1>GameBox Installer</h1>
   <p>Instaluj i zarządzaj grami Windows na Linuksie — także tymi z pudełkowych wydań CD i DVD.</p>
   <p><a href="README.en.md">English</a> · <a href="LICENSE">GPLv3</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/releases">Wydania</a> · <a href="https://github.com/kostowski71/GameBoxInstaller/issues">Zgłoś problem</a></p>
-  <p><a href="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml"><img src="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml/badge.svg" alt="CI tests"></a></p>
+  <p><a href="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml"><img src="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml/badge.svg" alt="CI tests"></a>
+    <a href="https://github.com/kostowski71/GameBoxInstaller/releases/latest"><img src="https://img.shields.io/github/v/release/kostowski71/GameBoxInstaller" alt="Latest release"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue" alt="GPL-3.0-only"></a>
+    <img src="https://img.shields.io/badge/status-public%20beta-orange" alt="Public beta"></p>
 </div>
 
-> **Wersja rozwojowa 0.8.9.** Projekt niezależny od Lutris. Testowany na Nobara Linux (KDE) oraz Ubuntu 26.04.1 LTS (GNOME, VMware). Zgodność z pozostałymi dystrybucjami wymaga dalszych testów. Wydania rozwojowe są dostępne na GitHub Releases.
+> **Publiczna beta 0.9.0.** Projekt niezależny od Lutris. To wydanie testowe, nie stabilne 1.0. Przed operacjami na ważnych danych wykonaj kopię zapasową.
+
+**[Pobierz najnowsze wydanie](https://github.com/kostowski71/GameBoxInstaller/releases/latest)** · Wybierz paczkę `gamebox_installer_v0_9_0.zip` dla wersji 0.9.0, a nie automatyczne archiwum Source code. Rozpakuj i uruchom `bash install.sh` jako zwykły użytkownik.
 
 [Historia zmian](https://github.com/kostowski71/GameBoxInstaller/blob/main/CHANGELOG.md) · [Współtworzenie](https://github.com/kostowski71/GameBoxInstaller/blob/main/CONTRIBUTING.md) · [Bezpieczeństwo](https://github.com/kostowski71/GameBoxInstaller/blob/main/SECURITY.md)
 
@@ -49,7 +54,7 @@ GameBox Installer to graficzne narzędzie, które ułatwia instalowanie lokalnyc
 
 Wymagane: Linux, Git (do klonowania), Python 3.10+, PySide6, PyYAML i **natywny Lutris** dostępny dla systemowego Pythona. Lutris zainstalowany wyłącznie przez Flatpak nie jest obsługiwany.
 
-Poniższe polecenia są przeznaczone dla komputerów x86_64 (AMD/Intel) i instalują wymagane zależności, systemowe Wine, Winetricks oraz narzędzia obsługi nośników. Uruchom je jako zwykły użytkownik; `sudo` służy wyłącznie do instalacji pakietów systemowych. Klonowanie bez logowania będzie działało po upublicznieniu repozytorium.
+Poniższe polecenia są przeznaczone dla komputerów x86_64 (AMD/Intel) i instalują wymagane zależności, systemowe Wine, Winetricks oraz narzędzia obsługi nośników. Uruchom je jako zwykły użytkownik; `sudo` służy wyłącznie do instalacji pakietów systemowych.
 
 ### Fedora / Nobara (44 i nowsze)
 
@@ -172,6 +177,22 @@ Przykładowy układ: `/mnt/games/GAMES` dla plików gier na NTFS oraz osobny kat
 GameBox zapamiętuje punkt montowania, typ systemu plików i UUID (lub źródło, gdy UUID jest niedostępny). Jeśli zmienisz ścieżkę lub sterownik NTFS, biblioteka może zostać oznaczona jako niedostępna. Sprawdź montowanie i ponownie skonfiguruj bibliotekę w razie potrzeby; nie usuwaj plików gier. Nie instaluj gier do katalogu montowania, gdy dysk jest odłączony.
 
 Źródła: [dokumentacja NTFS3 w jądrze Linux](https://www.kernel.org/doc/html/latest/filesystems/ntfs3.html), [podręcznik ntfs-3g](https://manpages.ubuntu.com/manpages/resolute/man8/ntfs-3g.8.html).
+
+## Stan testów i ograniczenia bety
+
+| Środowisko | Zakres weryfikacji |
+| --- | --- |
+| Nobara 44 / KDE | 114 testów automatycznych (w tym migracje), testy smoke oraz 15 ręcznych scenariuszy GUI na kodzie poprzedzającym betę |
+| Ubuntu 26.04.1 / GNOME (VMware) | Wcześniejsze testy instalatora, instalacji gry z płyty i narzędzi Wine |
+| Ubuntu 26.04 i Fedora 44 | Automatyczne testy CI bez rzeczywistego środowiska Lutris/Wine |
+| Ubuntu 24.04 (CI) | Testy regresji PySide6 w trybie offscreen; nie jest to potwierdzenie obsługi instalacji aplikacji |
+| Inne dystrybucje | Wymagają dalszych testów |
+
+- Nie wszystkie gry, instalatory i runnery działają poprawnie. Zgodność zależy od Wine/Protona, sterowników i gry.
+- Natywny Lutris jest wymagany; instalacja wyłącznie przez Flatpak nie jest obsługiwana.
+- Przenoszenie plików nie zastępuje kopii zapasowej. Przed usunięciem starej kopii sprawdź grę i zapisy.
+- Aktualizacje wymagają ręcznego sprawdzenia w ustawieniach. Po aktualizacji uruchom aplikację ponownie. Użytkownicy v0.8.8 z błędem wykrywania aktualizacji mogą zainstalować nowsze wydanie ręcznie.
+- Wyniki testów nie gwarantują braku błędów. Zgłaszaj problemy w Issues, bez prywatnych danych.
 
 ## Rozwiązywanie problemów
 

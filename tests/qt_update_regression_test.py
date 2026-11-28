@@ -1,4 +1,5 @@
 """Exercise real QDialog signals and QProcess completion without network access."""
+import ast
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import unittest
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
+    from PySide6 import QtWidgets
     from PySide6.QtCore import QEventLoop, QTimer, QProcess
     from PySide6.QtTest import QSignalSpy
     from PySide6.QtWidgets import QApplication, QWidget, QDialog
@@ -19,6 +21,50 @@ except ImportError:
 
 @unittest.skipIf(QApplication is None, 'Real PySide6 not installed')
 class QtUpdateRegressionTests(unittest.TestCase):
+    def test_qt_widget_names_do_not_shadow_inherited_members(self):
+        root = Path(__file__).resolve().parent.parent
+        allowed = {
+            ('RunnerDialog', 'reject'),
+            ('RunnerDialog', 'closeEvent'),
+            ('UpdatesDialog', 'reject'),
+            ('UpdatesDialog', 'closeEvent'),
+            ('Window', 'closeEvent'),
+        }
+        collisions = []
+        checked = set()
+        for path in sorted((root / 'ui').rglob('*.py')):
+            for cls in ast.parse(path.read_text(encoding='utf-8')).body:
+                if not isinstance(cls, ast.ClassDef):
+                    continue
+                for base in cls.bases:
+                    qt = getattr(QtWidgets, ast.unparse(base).split('.')[-1], None)
+                    if not isinstance(qt, type) or not issubclass(qt, QWidget):
+                        continue
+                    checked.add(cls.name)
+                    inherited = set(dir(qt))
+                    methods = {n.name for n in cls.body
+                               if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+                    attrs = {n.attr for n in ast.walk(cls)
+                             if isinstance(n, ast.Attribute)
+                             and isinstance(n.value, ast.Name) and n.value.id == 'self'
+                             and isinstance(n.ctx, ast.Store)}
+                    for name in sorted(methods & inherited):
+                        if name != '__init__' and (cls.name, name) not in allowed:
+                            collisions.append(f'{path.name}:{cls.name}: method {name}')
+                    for name in sorted(attrs & inherited):
+                        collisions.append(f'{path.name}:{cls.name}: attribute {name}')
+        self.assertTrue({'GamesPage', 'Window', 'UpdatesDialog', 'RunnerDialog',
+                         'AppSettingsDialog', 'StorageDialog', 'CompatibilityDialog'} <= checked)
+        self.assertEqual(collisions, [], '\n'.join(collisions))
+
+    def test_games_page_preserves_native_widget_methods(self):
+        from ui.games import GamesPage
+        for name in ('size', 'render'):
+            self.assertNotIn(name, GamesPage.__dict__)
+            self.assertTrue(callable(getattr(GamesPage, name)))
+        self.assertTrue(callable(GamesPage.measure_game_size))
+        self.assertTrue(callable(GamesPage.render_game_list))
+
     def test_worker_and_dialog_finished_are_distinct(self):
         from ui.updates import UpdatesDialog
         app = QApplication.instance() or QApplication([])

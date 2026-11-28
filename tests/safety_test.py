@@ -13,7 +13,7 @@ from unittest.mock import patch, Mock
 
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
-from core import games, runners
+from core import games, media, runners
 from core.worker_limits import install_worker_limits
 
 class SafetyTests(unittest.TestCase):
@@ -57,6 +57,90 @@ class SafetyTests(unittest.TestCase):
 
     def test_move_refuses_missing_root(self):
         with self.assertRaises(ValueError): games.move_manifest(self.root/'missing')
+
+    def test_prefix_tree_rejects_missing_and_symlink_root(self):
+        link=self.root/'link'
+        link.symlink_to(self.unpack, target_is_directory=True)
+        for path in (self.root/'missing', link):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                games.prefix_tree(path, hashes=True)
+
+    def test_disc_mapping_rejects_symlink_dosdevices(self):
+        prefix=self.unpack; outside=self.root/'outside'; outside.mkdir()
+        (prefix/'system.reg').touch()
+        (prefix/'dosdevices').symlink_to(outside, target_is_directory=True)
+        with patch.object(media,'mounted_root',return_value=self.root):
+            with self.assertRaises(ValueError): media.map_disc(prefix,self.root)
+        self.assertEqual(list(outside.iterdir()),[])
+
+    def test_disc_mapping_rejects_special_marker(self):
+        prefix=self.unpack; (prefix/'system.reg').touch()
+        (prefix/'dosdevices').mkdir()
+        os.mkfifo(prefix/'.lgi-disc-d.json')
+        with patch.object(media,'mounted_root',return_value=self.root):
+            with self.assertRaises(ValueError): media.map_disc(prefix,self.root)
+        self.assertFalse((prefix/'dosdevices/d:').is_symlink())
+
+    def test_disc_mapping_does_not_overwrite_hardlink_target(self):
+        prefix=self.unpack; (prefix/'system.reg').touch()
+        (prefix/'dosdevices').mkdir()
+        outside=self.root/'outside'; outside.write_text('{"target":"old"}')
+        marker=prefix/'.lgi-disc-d.json'; os.link(outside,marker)
+        with patch.object(media,'mounted_root',return_value=self.root):
+            media.map_disc(prefix,self.root)
+        self.assertEqual(outside.read_text(),'{"target":"old"}')
+        self.assertNotEqual(marker.stat().st_ino,outside.stat().st_ino)
+        self.assertEqual((prefix/'dosdevices/d:').resolve(),self.root)
+
+    def test_move_copy_verified(self):
+        source=self.root/'source'; source.mkdir()
+        (source/'sub').mkdir(); (source/'sub'/'game').write_bytes(b'game')
+        games.move_copy_tree(source,self.unpack,games.move_manifest(source))
+        self.assertEqual((self.unpack/'sub'/'game').read_bytes(),b'game')
+        self.assertEqual((source/'sub'/'game').read_bytes(),b'game')
+
+    def test_move_detects_source_change_with_restored_mtime(self):
+        source=self.root/'source'; source.mkdir()
+        f=source/'game'; f.write_bytes(b'old'); before=f.stat()
+        manifest=games.move_manifest(source)
+        f.write_bytes(b'new'); os.utime(f,ns=(before.st_atime_ns,before.st_mtime_ns))
+        with self.assertRaises(RuntimeError): games.move_copy_tree(source,self.unpack,manifest)
+        self.assertEqual(list(self.unpack.iterdir()),[])
+        self.assertEqual(f.read_bytes(),b'new')
+
+    def test_move_detects_destination_change_during_hash(self):
+        source=self.root/'source'; source.mkdir(); (source/'game').write_bytes(b'old')
+        digest=games.move_digest
+        def mutate(path):
+            result=digest(path)
+            if path==self.unpack/'game': path.write_bytes(b'new')
+            return result
+        with patch.object(games,'move_digest',side_effect=mutate):
+            with self.assertRaises(RuntimeError): games.move_copy_tree(source,self.unpack,games.move_manifest(source))
+        self.assertEqual((source/'game').read_bytes(),b'old')
+
+    def test_old_copy_snapshot_rejects_symlink_root(self):
+        link=self.root/'link'; link.symlink_to(self.unpack,target_is_directory=True)
+        with self.assertRaises(ValueError): games.old_copy_snapshot(link)
+
+    def test_old_copy_differing_save_is_retained(self):
+        (self.unpack/'save').write_bytes(b'old')
+        dest=self.root/'destination'; dest.mkdir(); (dest/'save').write_bytes(b'new')
+        with self.assertRaises(ValueError): games.verify_old_copy(self.unpack,dest)
+        self.assertEqual((self.unpack/'save').read_bytes(),b'old')
+
+    def test_cleanup_move_refuses_replaced_parent(self):
+        parent=self.root/'library'; parent.mkdir(); stage=parent/'stage'; stage.mkdir()
+        parent_id=games.manager_folder_identity(parent); stage_id=games.manager_folder_identity(stage)
+        parent.rename(self.root/'old-library'); parent.mkdir(); stage.mkdir(); (stage/'foreign').touch()
+        with patch.object(games,'manager_move_roots',return_value=[parent]):
+            self.assertFalse(games.cleanup_move_stage(stage,stage_id,parent,parent_id))
+        self.assertTrue((stage/'foreign').exists())
+
+    def test_cleanup_move_handles_disconnected_disk(self):
+        with patch.object(games,'manager_move_roots',side_effect=OSError('disk unavailable')):
+            self.assertFalse(games.cleanup_move_stage(self.unpack,[],self.root,[]))
+        self.assertTrue(self.unpack.exists())
 
     def test_cleanup_mount(self):
         (self.unpack/'keep').touch(); identity=games.manager_folder_identity(self.unpack)

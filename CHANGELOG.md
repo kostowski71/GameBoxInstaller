@@ -2,6 +2,10 @@
 
 This summarizes development versions, including versions developed before public GitHub releases. See the [release checklist](RELEASE_CHECKLIST.md) before publishing.
 
+## Unreleased
+- Avoided collisions with QWidget.render and QWidget.size in the game library page.
+- Added an automated Qt member-name audit to the real Qt regression tests.
+
 ## 0.8.9 — updater GUI fix
 - Renamed the update worker completion handler to avoid overriding QDialog.finished.
 - Added a real PySide6 regression test for QProcess completion and dialog closure.

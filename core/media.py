@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import uuid
 import time
 from pathlib import Path
@@ -134,16 +135,21 @@ def prefix_ready(prefix):
 
 def map_disc(prefix, root):
     prefix = path_from(str(prefix)); root = mounted_root(root)
-    if not (prefix / 'system.reg').is_file() or not (prefix / 'dosdevices').is_dir():
-        raise ValueError(t('Prefiks nie jest gotowy.'))
-    link = prefix / 'dosdevices/d:'
+    dosdevices = prefix / 'dosdevices'
+    registry = prefix / 'system.reg'
+    if not registry.is_file() or registry.is_symlink() or not dosdevices.is_dir() or dosdevices.is_symlink():
+        raise ValueError(t('Niepełny lub nietypowy prefiks Wine.'))
+    link = dosdevices / 'd:'
     marker = prefix / '.lgi-disc-d.json'
-    if marker.is_symlink(): raise ValueError(t('Nieprawidłowy plik informacji o mapowaniu D:.'))
+    if marker.is_symlink() or (marker.exists() and not marker.is_file()):
+        raise ValueError(t('Nieprawidłowy plik informacji o mapowaniu D:.'))
     current = os.readlink(link) if link.is_symlink() else None
     if link.exists() and current is None: raise ValueError(t('D: nie jest zwykłym mapowaniem Wine; nie zmieniamy go.'))
     owned = None
     if marker.is_file():
-        try: owned = json.loads(marker.read_text()).get('target')
+        try:
+            data = json.loads(marker.read_text())
+            if isinstance(data, dict): owned = data.get('target')
         except (ValueError, OSError): pass
     if current is not None and current != str(root) and current != owned:
         raise ValueError(t('D: jest już zajęte przez inne mapowanie. Zmień je ręcznie w Winecfg lub odznacz opcję D:.'))
@@ -154,7 +160,14 @@ def map_disc(prefix, root):
             os.replace(tmp, link)
         finally:
             if tmp.is_symlink(): tmp.unlink()
-    marker.write_text(json.dumps({'target':str(root)}), encoding='utf-8')
+    # Replace the directory entry, not the contents of a possible hardlink.
+    fd, tmp = tempfile.mkstemp(prefix='.gamebox-disc-', dir=prefix)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as out:
+            json.dump({'target':str(root)}, out)
+        os.replace(tmp, marker)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
 
 
 def scan_candidates(roots, installer=False, name='', limit=150):

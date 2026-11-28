@@ -393,15 +393,17 @@ def move_rename(source,dest):
 
 def move_manifest(root):
     import stat
-    result={}
-    if not root.is_dir() or root.is_symlink(): raise ValueError(t('Wskaż istniejący zwykły folder.'))
+    root=Path(root); result={}
+    identity=manager_folder_identity(root) if root.is_dir() and not root.is_symlink() else None
+    if identity is None: raise ValueError(t('Wskaż istniejący zwykły folder.'))
     def fail(ex): raise ex
     for base,dirs,files in os.walk(root,followlinks=False,onerror=fail):
         for name in sorted(dirs+files):
             p=Path(base)/name; s=p.lstat(); key=str(p.relative_to(root))
-            if stat.S_ISDIR(s.st_mode): result[key]=('d',0,s.st_mtime_ns,s.st_ino)
-            elif stat.S_ISREG(s.st_mode): result[key]=('f',s.st_size,s.st_mtime_ns,s.st_ino)
+            if stat.S_ISDIR(s.st_mode): result[key]=('d',0,s.st_mtime_ns,s.st_ino,s.st_dev,s.st_ctime_ns)
+            elif stat.S_ISREG(s.st_mode): result[key]=('f',s.st_size,s.st_mtime_ns,s.st_ino,s.st_dev,s.st_ctime_ns)
             else: raise ValueError(t('Nieobsługiwane dowiązanie lub specjalny plik: ')+str(p))
+    if manager_folder_identity(root)!=identity: raise ValueError(t('Katalog został zmieniony od odczytu. Odśwież listę.'))
     return result
 
 
@@ -414,6 +416,8 @@ def move_digest(p):
 
 
 def move_copy_tree(source,stage,manifest):
+    source_id=manager_folder_identity(source); stage_id=manager_folder_identity(stage)
+    if move_manifest(source)!=manifest: raise RuntimeError(t('Pliki źródłowe zmieniły się w trakcie kopiowania.'))
     for key,info in manifest.items():
         s=source/key; d=stage/key
         if info[0]=='d': d.mkdir()
@@ -426,7 +430,19 @@ def move_copy_tree(source,stage,manifest):
     for k,v in manifest.items():
         if v[0]=='f' and move_digest(source/k)!=move_digest(stage/k):
             raise RuntimeError(t('Niezgodna suma SHA-256: ')+k)
-    if move_manifest(source)!=manifest: raise RuntimeError(t('Pliki źródłowe zmieniły się w trakcie kopiowania.'))
+    if move_manifest(source)!=manifest or move_manifest(stage)!=copied or manager_folder_identity(source)!=source_id or manager_folder_identity(stage)!=stage_id:
+        raise RuntimeError(t('Nie potwierdzono spójności danych.'))
+
+
+def cleanup_move_stage(stage,stage_id,parent,parent_id):
+    # An unmounted/replaced disk can expose a different directory at the same path.
+    # Cleanup is best-effort and must not mask the original copy failure.
+    try:
+        if parent not in manager_move_roots() or manager_folder_identity(parent)!=parent_id:
+            return False
+        return cleanup_stage(stage,stage_id)
+    except (OSError,ValueError,RuntimeError):
+        return False
 
 
 def manager_move_game(payload):
@@ -475,6 +491,8 @@ def manager_move_game(payload):
         latest=manager_inventory(); current=next((x for x in latest['games'] if x['id']==e['id']),None)
         if current!=e: raise ValueError(t('Konfiguracja zmieniła się podczas kopiowania.'))
         manager_game_folder_guard(e,str(source),payload['identity'],latest); check_dest()
+        if manager_folder_identity(stage)!=stage_id or prefix_has_mounts(stage):
+            raise ValueError(t('Stan katalogu zmienił się. Nie przenosimy plików.'))
         move_rename(stage,dest); published=True
         if inside:
             # Preserve C:\\Games paths, registry entries and shortcuts in Wine.
@@ -509,8 +527,8 @@ def manager_move_game(payload):
             return {'path':str(backup),'partial':True,'message':t('Nie potwierdzono przełączenia gry: ')+str(ex)+t('\nKopia docelowa została zachowana: ')+str(dest)+t('\nOryginał: ')+str(old)+t(' (jeżeli przywrócono, ')+str(source)+t(')\nKopia konfiguracji: ')+str(backup)}
         raise
     finally:
-        if not published and stage.exists() and not stage.is_symlink() and parent in manager_move_roots() and manager_folder_identity(stage)==stage_id:
-            cleanup_stage(stage,stage_id)
+        if not published:
+            cleanup_move_stage(stage,stage_id,parent,parent_id)
     return {'path':str(dest),'message':t('Skopiowano i zweryfikowano pliki (SHA-256). Gra wskazuje nowe miejsce: ')+str(dest)+t('\nOryginał pozostawiono: ')+str(old)+t('\nPrzetestuj grę i zapisy. Następnie użyj przycisku „Usuń starą kopię…” w Moje gry. Zapisane ścieżki Windows zewnętrznych instalacji mogą nadal wskazywać oryginał.\nKopia konfiguracji: ')+str(backup)}
 
 
@@ -589,26 +607,18 @@ def old_copy_guard(e, m, identity, inventory):
 
 
 def old_copy_snapshot(root):
-    # Like move_manifest, but never silently skip unreadable directories.
-    import stat
-    def fail(ex): raise ex
-    result={}
-    for base,dirs,files in os.walk(root,followlinks=False,onerror=fail):
-        for name in dirs+files:
-            p=Path(base)/name; st=p.lstat(); key=str(p.relative_to(root))
-            if stat.S_ISDIR(st.st_mode): result[key]=('d',0,st.st_mtime_ns,st.st_ino)
-            elif stat.S_ISREG(st.st_mode): result[key]=('f',st.st_size,st.st_mtime_ns,st.st_ino)
-            else: raise ValueError(t('Nieobsługiwane dowiązanie lub specjalny plik: ')+str(p))
-    return result
+    # Use the same root and entry validation as the copy operation.
+    return move_manifest(root)
 
 
 def verify_old_copy(old,dest):
+    old_id=manager_folder_identity(old); dest_id=manager_folder_identity(dest)
     a=old_copy_snapshot(old); b=old_copy_snapshot(dest)
     if not a: raise ValueError(t('Stara kopia jest pusta; sprawdź ją ręcznie.'))
     for key,info in a.items():
         if key not in b or info[:2]!=b[key][:2] or (info[0]=='f' and move_digest(old/key)!=move_digest(dest/key)):
             raise ValueError(t('Kopie różnią się (np. zapis lub ustawienia gry): ')+key+t('\nZachowano starą kopię. Sprawdź różnice ręcznie.'))
-    if old_copy_snapshot(old)!=a or old_copy_snapshot(dest)!=b:
+    if old_copy_snapshot(old)!=a or old_copy_snapshot(dest)!=b or manager_folder_identity(old)!=old_id or manager_folder_identity(dest)!=dest_id:
         raise ValueError(t('Pliki zmieniły się podczas weryfikacji. Spróbuj ponownie po zamknięciu gry.'))
     return a,b
 
@@ -664,6 +674,8 @@ def manager_prefix_identity(path):
 def prefix_tree(root, hashes=False):
     """Walk without following symlinks; record regular files, directories, links and hardlinks."""
     import stat
+    root=Path(root)
+    if not root.is_dir() or root.is_symlink(): raise ValueError(t('Wskaż istniejący zwykły folder.'))
     result={}; groups={}
     def fail(ex): raise ex
     for base,dirs,files in os.walk(root,followlinks=False,onerror=fail):

@@ -23,14 +23,14 @@ class GamesPage(QWidget):
         self.tree=QTreeWidget(); self.tree.setRootIsDecorated(False); self.tree.setAlternatingRowColors(True); self.tree.setHeaderLabels([t('Gra'),t('Wine / runner'),t('Stan')]); self.tree.setColumnWidth(0,250); self.tree.setColumnWidth(1,200); lay.addWidget(self.tree,2)
         self.detail=QPlainTextEdit(); self.detail.setReadOnly(True); self.detail.setMaximumHeight(165); lay.addWidget(self.detail)
         self.buttons={}; grid=QGridLayout(); lay.addLayout(grid)
-        for i,(key,label,action) in enumerate([('play',t('Uruchom grę'),self.play),('folder',t('Otwórz folder gry'),lambda:self.open_folder(False)),('prefix',t('Otwórz środowisko Wine'),lambda:self.open_folder(True)),('size',t('Oblicz zajęte miejsce'),self.size),('addon',t('Zainstaluj dodatek…'),self.open_addon),('add_shared',t('Dodaj kafelek z istniejącego środowiska…'),self.add_shared),('compat',t('Ustawienia zgodności…'),self.edit_profile),('backup',t('Kopia środowiska…'),self.backup),('export',t('Eksport konfiguracji…'),self.export),('uninstall',t('Odinstaluj / usuń…'),self.uninstall),('move',t('Przenieś pliki gry…'),self.move_game),('old_copy',t('Usuń starą kopię gry…'),self.old_copy),('move_prefix',t('Przenieś środowisko Wine…'),self.move_prefix),('old_prefix',t('Usuń starą kopię prefiksu…'),self.old_prefix),('winecfg',t('Ustawienia Wine'),lambda:self.open_wine_tool('winecfg')),('regedit',t('Rejestr Windows'),lambda:self.open_wine_tool('regedit'))]):
+        for i,(key,label,action) in enumerate([('play',t('Uruchom grę'),self.play),('folder',t('Otwórz folder gry'),lambda:self.open_folder(False)),('prefix',t('Otwórz środowisko Wine'),lambda:self.open_folder(True)),('size',t('Oblicz zajęte miejsce'),self.measure_game_size),('addon',t('Zainstaluj dodatek…'),self.open_addon),('add_shared',t('Dodaj kafelek z istniejącego środowiska…'),self.add_shared),('compat',t('Ustawienia zgodności…'),self.edit_profile),('backup',t('Kopia środowiska…'),self.backup),('export',t('Eksport konfiguracji…'),self.export),('uninstall',t('Odinstaluj / usuń…'),self.uninstall),('move',t('Przenieś pliki gry…'),self.move_game),('old_copy',t('Usuń starą kopię gry…'),self.old_copy),('move_prefix',t('Przenieś środowisko Wine…'),self.move_prefix),('old_prefix',t('Usuń starą kopię prefiksu…'),self.old_prefix),('winecfg',t('Ustawienia Wine'),lambda:self.open_wine_tool('winecfg')),('regedit',t('Rejestr Windows'),lambda:self.open_wine_tool('regedit'))]):
             b=QPushButton(label); b.clicked.connect(action); grid.addWidget(b,i//3,i%3); self.buttons[key]=b
         row=QHBoxLayout(); self.restore_button=QPushButton(t('Odzyskaj prefiks z kopii…')); self.restore_button.clicked.connect(self.restore); row.addWidget(self.restore_button)
         self.orphan_button=QPushButton(t('Niepowiązane katalogi…')); self.orphan_button.clicked.connect(self.show_orphans); row.addWidget(self.orphan_button); lay.addLayout(row)
         self.state=QLabel(t('Kliknij Odśwież, aby odczytać bibliotekę.')); self.state.setWordWrap(True); lay.addWidget(self.state)
         self.bar=QProgressBar(); self.bar.setRange(0,0); self.bar.setTextVisible(False); self.bar.setFixedHeight(7); self.bar.hide(); lay.addWidget(self.bar)
         self.worker=QProcess(self); self.worker.readyReadStandardOutput.connect(self.read_output); self.worker.readyReadStandardError.connect(self.read_error); self.worker.finished.connect(self.finished); self.worker.errorOccurred.connect(self.failed)
-        self.search.textChanged.connect(self.render); self.only.toggled.connect(self.render); self.refresh.clicked.connect(self.load); self.tree.currentItemChanged.connect(self.selection); self.selection()
+        self.search.textChanged.connect(self.render_game_list); self.only.toggled.connect(self.render_game_list); self.refresh.clicked.connect(self.load); self.tree.currentItemChanged.connect(self.selection); self.selection()
 
     def busy(self): return bool(self.action)
     def entry(self):
@@ -58,7 +58,7 @@ class GamesPage(QWidget):
         except (StopIteration,ValueError): self.finish_error(t('Nieprawidłowa odpowiedź procesu.')); return
         self.unlock()
         if action=='inventory':
-            self.data=result; self.render(); self.state.setText(tf('Biblioteka: {1} wpisów · niepowiązane katalogi: {3}.', {1: f"{len(result['games'])}", 3: f"{len(result['orphans'])}"}))
+            self.data=result; self.render_game_list(); self.state.setText(tf('Biblioteka: {1} wpisów · niepowiązane katalogi: {3}.', {1: f"{len(result['games'])}", 3: f"{len(result['orphans'])}"}))
         elif action=='size':
             lines=[]
             for key,name in [('prefix',t('Środowisko Wine')),('exe_folder',t('Folder pliku EXE'))]:
@@ -78,7 +78,7 @@ class GamesPage(QWidget):
             if action=='restore': msg+=t('\n\nOdzyskano pliki do nowego folderu. Nie nadpisano gry i nie dodano wpisu w Lutris. Konfigurację należy odtworzyć osobno.')
             QMessageBox.information(self,t('Gotowe'),msg)
             if action=='restore': self.load()
-    def render(self,*_):
+    def render_game_list(self,*_):
         old=self.entry(); gid=old['id'] if old else self.selected_id; query=self.search.text().casefold().strip(); self.tree.clear()
         for e in self.data['games']:
             if self.only.isChecked() and not e['installed']: continue
@@ -131,7 +131,7 @@ class GamesPage(QWidget):
         e=self.entry()
         if not e or self.busy(): return
         if self.owner.edit_compat(e): self.load()
-    def size(self):
+    def measure_game_size(self):
         e=self.entry()
         if e: self.start('size',{'id':e['id']},t('Obliczam zajęte miejsce — na HDD może to potrwać…'))
     def backup(self):

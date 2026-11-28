@@ -40,7 +40,7 @@ class UpdatesDialog(QDialog):
         self.close_button = QPushButton(t('Zamknij')); row.addWidget(self.close_button)
         self.close_button.clicked.connect(self.reject); self.download_button.clicked.connect(self.download)
         self.page_button.clicked.connect(self.open_page)
-        self.proc = QProcess(self); self.proc.finished.connect(self.finished)
+        self.proc = QProcess(self); self.proc.finished.connect(self.worker_finished)
         self.proc.errorOccurred.connect(self.process_error)
         self.check_timer = QTimer(self); self.check_timer.setSingleShot(True)
         self.check_timer.timeout.connect(self.check_timeout)
@@ -132,7 +132,7 @@ class UpdatesDialog(QDialog):
             self.action = None; self.busy(False)
             self.status.setText(t('Nie udało się uruchomić procesu aktualizacji.'))
 
-    def finished(self, code, *_):
+    def worker_finished(self, code, *_):
         self.check_timer.stop()
         if self.check_stop:
             self.finish_stopped_check(); return

@@ -19,7 +19,7 @@ jobs:
           - image: fedora:44
             packages: dnf -y install python3 python3-pyyaml bash coreutils util-linux shadow-utils glib2
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - name: Run isolated tests as non-root
@@ -38,7 +38,31 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - run: python3 scripts/build_release.py
+  qt-regression:
+    name: Real Qt regression (offscreen)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install Qt test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/gamebox-qt"
+          "$RUNNER_TEMP/gamebox-qt/bin/python" -m pip install PySide6 PyYAML
+      - name: Run real Qt regression
+        env:
+          QT_QPA_PLATFORM: offscreen
+          GAMEBOX_REQUIRE_QT_TEST: '1'
+          GAMEBOX_UI_LANGUAGE: en
+          PYTHONFAULTHANDLER: '1'
+        run: |
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "$scratch"' EXIT
+          export HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache"
+          mkdir -p "$HOME" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+          timeout 60s "$RUNNER_TEMP/gamebox-qt/bin/python" tests/qt_update_regression_test.py

@@ -1,6 +1,11 @@
 # Changelog
 
-This is a retrospective summary of the development versions, not a record of public GitHub releases. Versions below were developed and tested locally. See the [release checklist](RELEASE_CHECKLIST.md) before publishing.
+This summarizes development versions, including versions developed before public GitHub releases. See the [release checklist](RELEASE_CHECKLIST.md) before publishing.
+
+## 0.8.9 — updater GUI fix
+- Renamed the update worker completion handler to avoid overriding QDialog.finished.
+- Added a real PySide6 regression test for QProcess completion and dialog closure.
+- Updated CI checkout to Node.js 24 and added an offscreen Qt test job.
 
 ## 0.8.8 — release preparation
 - Added headless CI on Ubuntu 26.04 and Fedora 44, plus release ZIP validation.

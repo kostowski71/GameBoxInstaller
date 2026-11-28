@@ -1,6 +1,6 @@
 # GameBox Installer — dokumentacja techniczna / developer notes
 
-Wersja rozwojowa v0.8.8. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
+Wersja rozwojowa v0.8.9. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
 
 GameBox Installer ułatwia instalowanie gier Windows z EXE/MSI i nośników CD/DVD/BD/ISO, import istniejących gier, zarządzanie bibliotekami i prefiksami Wine, runnerami oraz Winetricks.
 

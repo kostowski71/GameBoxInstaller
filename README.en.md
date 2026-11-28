@@ -6,7 +6,7 @@
   <p><a href="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml"><img src="https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml/badge.svg" alt="CI tests"></a></p>
 </div>
 
-> **Development version 0.8.8.** Independent of the Lutris project. Tested on Nobara Linux (KDE) and Ubuntu 26.04.1 LTS (GNOME, VMware). Other distributions need further testing. The repository and releases may not yet be publicly available.
+> **Development version 0.8.9.** Independent of the Lutris project. Tested on Nobara Linux (KDE) and Ubuntu 26.04.1 LTS (GNOME, VMware). Other distributions need further testing. Development releases are available on GitHub Releases.
 
 [Changelog](https://github.com/kostowski71/GameBoxInstaller/blob/main/CHANGELOG.md) · [Contributing](https://github.com/kostowski71/GameBoxInstaller/blob/main/CONTRIBUTING.md) · [Security](https://github.com/kostowski71/GameBoxInstaller/blob/main/SECURITY.md)
 

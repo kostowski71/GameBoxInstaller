@@ -1005,7 +1005,7 @@
   "Przekroczono czas oczekiwania na GitHub (15 s). Spróbuj ponownie.": "GitHub check timed out (15 s). Try again.",
   "GitHub: repozytorium jest prywatne, niedostępne lub nie ma publicznego wydania (HTTP 404).": "GitHub: the repository is private, unavailable or has no public release (HTTP 404).",
   "GitHub nie odpowiedział na czas. Spróbuj ponownie.": "GitHub did not respond in time. Try again.",
-  "v0.8.8: Biblioteki gier i zarządzanie środowiskami Wine.": "v0.8.8: Game libraries and Wine environment management.",
+  "v0.8.9: Biblioteki gier i zarządzanie środowiskami Wine.": "v0.8.9: Game libraries and Wine environment management.",
   "Odpowiedź GitHub jest za duża.": "GitHub response is too large.",
   "Archiwum runnera przekracza bezpieczny limit rozpakowania.": "Runner archive exceeds safe extraction limits.",
   "Nieprawidłowy rozmiar archiwum runnera.": "Invalid runner archive size.",

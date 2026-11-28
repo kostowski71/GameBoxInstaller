@@ -1,0 +1,64 @@
+name: Release draft
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-draft-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  package:
+    name: Build and verify release ZIP
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Build and verify ZIP
+        run: |
+          python3 scripts/build_release.py
+          shopt -s nullglob
+          assets=(dist/gamebox_installer_v*.zip)
+          [[ ${#assets[@]} -eq 1 ]]
+          unzip -tq "${assets[0]}"
+          (cd dist && sha256sum "$(basename "${assets[0]}")")
+  draft:
+    name: Create draft release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate tag and build reviewed package
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          python3 scripts/build_release.py
+          asset="dist/gamebox_installer_${TAG//./_}.zip"
+          [[ -f "$asset" ]] || { echo 'Tag does not match committed VERSION'; exit 1; }
+          unzip -tq "$asset"
+          (cd dist && sha256sum "$(basename "$asset")" > "$(basename "$asset").sha256")
+          (cd dist && sha256sum -c "$(basename "$asset").sha256")
+      - name: Create draft without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          asset="dist/gamebox_installer_${TAG//./_}.zip"
+          gh release create "$TAG" "$asset" "$asset.sha256" \
+            --verify-tag --draft --title "GameBox Installer $TAG" --generate-notes

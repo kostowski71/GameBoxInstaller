@@ -9,3 +9,9 @@
 - The current updater checks `/releases/latest` in a public repo and excludes drafts and prereleases. A beta can be published as a normal release clearly labeled beta in its title and notes if it is intended to be discoverable by this updater. Do not silently treat it as stable. Alternatively change the updater's prerelease policy before publishing.
 - Test a real update from the prior installed version, then launch GameBox and verify settings and test games. Keep previous release ZIPs for rollback. The updater attempts rollback on deployment failure, not on later GUI failure.
 - Make visibility public only after explicit maintainer approval. Do not publish automatically in CI.
+
+## Automated release drafts
+
+- Push a matching version tag from reviewed `main`. The `Release draft` workflow reuses all CI jobs, builds the updater-compatible ZIP from that tag, verifies its SHA-256 and creates a draft release. Existing releases are not overwritten.
+- Review the draft title, release notes, ZIP and SHA-256 before publishing manually. The draft is not visible to automatic updaters. A failed CI job prevents draft creation.
+- Use **Run workflow** on the Actions page for a build-only rehearsal on a branch; it never creates a release.

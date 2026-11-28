@@ -3,6 +3,7 @@
 This summarizes development versions, including versions developed before public GitHub releases. See the [release checklist](RELEASE_CHECKLIST.md) before publishing.
 
 ## Unreleased
+- Added tag-triggered release drafts gated on CI, with updater-compatible ZIPs and SHA-256 checksums.
 - Avoided collisions with QWidget.render and QWidget.size in the game library page.
 - Added an automated Qt member-name audit to the real Qt regression tests.
 

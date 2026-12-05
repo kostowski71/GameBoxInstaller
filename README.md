@@ -8,46 +8,46 @@
 [![CI](https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml/badge.svg)](https://github.com/kostowski71/GameBoxInstaller/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-[English](README.en.md)
+[Polski](docs/README.pl.md)
 
-GameBox Installer to graficzne narzędzie do instalowania gier Windows na Linuksie i zarządzania biblioteką [Lutris](https://lutris.net/). Powstało przede wszystkim z myślą o grach z płyt CD/DVD i lokalnych instalatorów.
+GameBox Installer is a graphical tool for installing Windows games on Linux and managing your [Lutris](https://lutris.net/) library. It was built mainly for games on CD/DVD and local installers.
 
 ![GameBox Installer](docs/screenshots/add-game.png)
 
-## Funkcje
+## Features
 
-- Instalacja z EXE, MSI, CD, DVD, Blu-ray i ISO, również z wielu płyt.
-- Dodawanie istniejących gier do Lutris.
-- Instalacja modów, dodatków i patchy w istniejących prefiksach.
-- Osobne biblioteki gier i prefiksów Wine, także na różnych dyskach.
-- Przenoszenie plików gier i prefiksów z weryfikacją danych, zarządzanie starymi kopiami.
-- Kopie zapasowe i przywracanie prefiksów, eksport konfiguracji oraz wykrywanie niepowiązanych katalogów.
-- Zarządzanie runnerami Wine i Proton, Winetricks, Winecfg i Regedit.
-- Ustawienia DXVK, VKD3D, ESYNC, FSYNC i zmiennych środowiskowych.
-- Aktualizacje z GitHub Releases, interfejs w języku polskim i angielskim.
+- Install from EXE, MSI, CD, DVD, Blu-ray and ISO, including multi-disc games.
+- Add existing games to Lutris.
+- Install mods, add-ons and patches in existing Wine prefixes.
+- Keep game files and Wine prefixes in separate libraries, including on different drives.
+- Move game files and prefixes with data verification, and manage old copies.
+- Back up and restore prefixes, export configurations and find unlinked folders.
+- Manage Wine and Proton runners, Winetricks, Winecfg and Regedit.
+- Configure DXVK, VKD3D, ESYNC, FSYNC and environment variables.
+- Update from GitHub Releases; Polish and English interface.
 
 <details>
-<summary>Więcej zrzutów ekranu</summary>
+<summary>More screenshots</summary>
 
-![Moje gry](docs/screenshots/my-games.png)
+![My games](docs/screenshots/my-games.png)
 
 ![Winetricks](docs/screenshots/winetricks.png)
 
 </details>
 
-## Instalacja
+## Installation
 
-Wymagania: Linux, Python 3.10+, PySide6, PyYAML i natywny Lutris (wersja Flatpak nie jest obsługiwana). W zależności od używanych funkcji potrzebne są też Wine, Winetricks, UMU i narzędzia obsługi nośników.
+Requires Linux, Python 3.10+, PySide6, PyYAML and a native Lutris installation (the Flatpak version is not supported). Wine, Winetricks, UMU and disc utilities are needed for some features.
 
-Pobierz paczkę instalacyjną ZIP z [Releases](https://github.com/kostowski71/GameBoxInstaller/releases/latest), rozpakuj ją i w jej katalogu uruchom:
+Download the installation ZIP from [Releases](https://github.com/kostowski71/GameBoxInstaller/releases/latest), extract it and run the following from its directory:
 
 ```bash
 bash install.sh
 ```
 
-Instalator sprawdza zależności i proponuje instalację brakujących pakietów. Nie uruchamiaj całego skryptu przez `sudo`.
+The installer checks dependencies and offers to install missing packages. Do not run the entire script with `sudo`.
 
-### Instalacja ze źródeł
+### Install from source
 
 ```bash
 git clone https://github.com/kostowski71/GameBoxInstaller.git
@@ -55,45 +55,45 @@ cd GameBoxInstaller
 bash install.sh
 ```
 
-Po instalacji uruchom GameBox z menu aplikacji lub poleceniem `~/.local/bin/gamebox-installer`.
+Launch GameBox from the application menu or run `~/.local/bin/gamebox-installer`.
 
-Instrukcje dla poszczególnych dystrybucji i konfiguracji Wine/Proton: [poradnik użytkownika](docs/user-guide.md#instalacja).
+For distribution-specific installation instructions and Wine/Proton setup, see the [user guide](docs/user-guide.en.md#install).
 
-## Kompatybilność
+## Compatibility
 
-| Dystrybucja | Zakres testów |
+| Distribution | Testing |
 | --- | --- |
-| Nobara 44 / KDE | Testy aplikacji i GUI |
-| Ubuntu 26.04.1 / GNOME | Testy wcześniejszych wersji w maszynie wirtualnej |
-| Fedora 44, Ubuntu 26.04 | Automatyczne testy CI |
+| Nobara 44 / KDE | Application and GUI tests |
+| Ubuntu 26.04.1 / GNOME | Earlier versions tested in a virtual machine |
+| Fedora 44, Ubuntu 26.04 | Automated CI tests |
 
-Inne dystrybucje nie zostały dokładnie przetestowane. Na Ubuntu 24.04 i starszych może brakować wymaganych pakietów PySide6. Wydanie jest nadal w fazie beta.
+Other distributions have not been extensively tested. Required PySide6 packages may be unavailable on Ubuntu 24.04 and older releases. GameBox is currently in beta.
 
-Pliki gier można trzymać na NTFS, ale prefiksy Wine powinny znajdować się na linuksowym systemie plików, np. ext4 lub Btrfs. Przed usunięciem starej kopii gry sprawdź działanie nowej i zapisy; ważne dane warto wcześniej zarchiwizować.
+Game files can be stored on NTFS, but Wine prefixes should be kept on a Linux filesystem such as ext4 or Btrfs. Check that the game and saves work before removing an old copy, and back up important data first.
 
-## Aktualizacje i odinstalowanie
+## Updates and uninstall
 
-Aktualizacje są dostępne w **Ustawienia → Sprawdź aktualizacje**. Po instalacji aktualizacji uruchom aplikację ponownie. Jeżeli używasz v0.8.8 i aktualizator nie działa, zainstaluj nowszą wersję ręcznie.
+Check for updates under **Settings → Check for updates**. Relaunch the application after installing an update. If the updater fails in v0.8.8, install a newer release manually.
 
-Aplikację można odinstalować w ustawieniach lub poleceniem:
+Uninstall from Settings or run:
 
 ```bash
 bash ~/.local/opt/gamebox-installer/uninstall.sh
 ```
 
-Gry, prefiksy, runnery i kopie zapasowe pozostają na dysku.
+Games, prefixes, runners and backups remain on disk.
 
-## Dokumentacja
+## Documentation
 
-- [Instalacja, NTFS i rozwiązywanie problemów](docs/user-guide.md)
-- [Dokumentacja deweloperska](DEVELOPMENT.md)
-- [Historia zmian](CHANGELOG.md)
-- [Współtworzenie](CONTRIBUTING.md) i [zgłaszanie luk](SECURITY.md)
+- [Installation, NTFS and troubleshooting](docs/user-guide.en.md)
+- [Developer notes](DEVELOPMENT.md)
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md)
 
-Błędy i propozycje zmian można zgłaszać w [Issues](https://github.com/kostowski71/GameBoxInstaller/issues).
+Report bugs or suggest features in [Issues](https://github.com/kostowski71/GameBoxInstaller/issues).
 
-## Licencja
+## License
 
-[GPL-3.0-only](LICENSE). GameBox jest niezależnym projektem, nie jest częścią ani forkiem Lutris. Informacje o wykorzystanych projektach: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[GPL-3.0-only](LICENSE). GameBox is an independent project, not part of or a fork of Lutris. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party credits.
 
-Kod, testy, dokumentacja i ikona powstawały przy wsparciu ChatGPT; decyzje projektowe i testy praktyczne należą do opiekuna projektu.
+Code, tests, documentation and the icon were developed with assistance from ChatGPT; project decisions and hands-on testing are the maintainer's responsibility.

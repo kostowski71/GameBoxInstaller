@@ -1,6 +1,6 @@
 # User guide
 
-[README](../README.en.md) · [Polski](user-guide.md)
+[README](../README.md) · [Polski](user-guide.md)
 
 ## Install
 

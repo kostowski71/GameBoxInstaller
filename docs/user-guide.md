@@ -1,6 +1,6 @@
 # Poradnik użytkownika
 
-[README](../README.md) · [English](user-guide.en.md)
+[README](README.pl.md) · [English](user-guide.en.md)
 
 ## Instalacja
 

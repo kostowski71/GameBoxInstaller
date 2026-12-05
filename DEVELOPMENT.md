@@ -1,6 +1,6 @@
 # GameBox Installer — dokumentacja techniczna / developer notes
 
-Publiczna beta v0.9.0. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [README](README.md) · [English README](README.en.md).
+Publiczna beta v0.9.0. Niezależne narzędzie wspomagające natywny Lutris; nie jest oficjalnym projektem Lutris. [Polski README](docs/README.pl.md) · [English README](README.md).
 
 GameBox Installer ułatwia instalowanie gier Windows z EXE/MSI i nośników CD/DVD/BD/ISO, import istniejących gier, zarządzanie bibliotekami i prefiksami Wine, runnerami oraz Winetricks.
 
